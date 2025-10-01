@@ -1,0 +1,984 @@
+%&../.preamble
+\endofdump
+\usepackage[nameinlink, italian]{cleveref}
+\tcbuselibrary{listingsutf8}
+
+% \newcounter{myfunctions}
+% \newcommand{\cfunction}[1]{%
+%   \refstepcounter{myfunctions}%
+%   % \themyfunctions)\quad
+%   \vskip3mm
+%     \lstinline|#1|~
+%   \vskip3mm
+% }
+
+
+\newcounter{myfunctions}
+\refstepcounter{myfunctions}
+
+\newtcblisting{cfunction}[1][]{
+  % colframe=mutedblue!40,
+  colback=mutedblue!5,
+  boxrule=1pt,
+  colbacktitle=mutedblue!40,
+  listing only,
+  listing options={style=c, frame = none, #1},
+  % left=2mm, right=2mm, top=1mm, bottom=1mm,
+  % boxrule=0.5pt, arc=2mm,
+  % enhanced,
+  % fontupper=\small\ttfamily,
+  before upper={\refstepcounter{myfunctions}}, % increments counter
+  title=Function \themyfunctions,
+}
+
+\lstnewenvironment{cfunctionlarge}[1][]{
+  \refstepcounter{myfunctions}%
+    % \textcolor{gray}{Funzione \themyfunctions:}%
+    \lstset{style=c, frame=none, aboveskip=3mm, belowskip=3mm, #1}%
+  }%            
+  {
+  }%
+\crefname{myfunctions}{funzione}{funzioni}
+\Crefname{myfunctions}{Funzione}{Funzioni}
+
+\usetikzlibrary{external}
+\tikzset{external/system call={pdflatex --shell-escape --fmt=../.preamble --halt-on-error -jobname "\image" "\endofdump\texsource"}}
+\tikzexternalize[prefix=tikz/]
+
+\lstset{
+	classoffset = 0,
+	language=c,
+	basicstyle={\ttfamily},
+  morekeywords={sighandler_t, pid_t, sigset_t, key_t, size_t, msgqnum_t, pid_t, time_t, msglen_t, key_t, uid_t, gid_t, uid_t, gid_t, pthread_t, ipc_perm, siginfo_t, pid_t, uid_t},
+	keywordstyle=\bfseries\ttfamily
+	belowskip=3mm,
+	breakatwhitespace=true,
+	breaklines=true,
+	columns=flexible,
+	framexleftmargin=0.25em,
+	frameshape={}{yy}{}{}, %To remove to vertical lines on left, set `frameshape={}{}{}{}`
+	numbers=none, %If you want line numbers, set `numbers=left`
+	showstringspaces=false,
+	tabsize=3,
+	xleftmargin =1em
+}
+
+\lstdefinestyle{c}{
+	classoffset=0,
+	commentstyle=\color{mygray},
+	keywordstyle=\color{mutedred},
+	numberstyle=\tiny\color{mypink},
+	stringstyle=\color{mygreen},
+	% morekeywords={struct, typedef, union},
+  %
+	classoffset = 1,
+	morekeywords={NULL, EOF, BUFSIZ, FILENAME_MAX, FOPEN_MAX, L_tmpnam, TMP_MAX, SEEK_SET, SEEK_CUR, SEEK_END, _IOFBF, _IOLBF, _IONBF,
+%
+EXIT_SUCCESS, EXIT_FAILURE, RAND_MAX, MB_CUR_MAX,
+%
+EPERM, ENOENT, ESRCH, EINTR, EIO, ENXIO, E2BIG, ENOEXEC, EBADF, ECHILD, EAGAIN, ENOMEM, EACCES, EFAULT, EEXIST, ENOTDIR, EISDIR, EINVAL, EMFILE, ENOSPC, EPIPE, EDOM, ERANGE,
+%
+SIGABRT, SIGALRM, SIGFPE, SIGHUP, SIGILL, SIGINT, SIGKILL, SIGPIPE, SIGQUIT, SIGSEGV, SIGTERM, SIGUSR1, SIGUSR2, SIGCHLD, SIGCONT, SIGSTOP, SIGTSTP, SIGTTIN, SIGTTOU, SIG_DFL, SIG_ERR, SIG_IGN,SIGSYS,
+%
+MSG_NOERROR, MSG_EXCEPT,
+%
+IPC_CREAT, IPC_EXCL, IPC_NOWAIT, IPC_PRIVATE, IPC_RMID, IPC_SET, IPC_STAT, IPC_EXL,
+%
+WNOHANG, WUNTRACED, WCONTINUED, WEXITSTATUS, WIFCONTINUED, WIFEXITED, WIFSIGNALED, WIFSTOPPED, WSTOPSIG, WTERMSIG,
+%
+STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO, F_OK, R_OK, W_OK, X_OK, _POSIX_VERSION,
+%
+O_RDONLY, O_WRONLY, O_RDWR, O_APPEND, O_CREAT, O_EXCL, O_TRUNC, O_NONBLOCK, O_NOCTTY, F_DUPFD, F_GETFD, F_SETFD, F_GETFL, F_SETFL, F_GETLK, F_SETLK, F_SETLKW, FD_CLOEXEC, FILE,
+%
+SA_SIGINFO, SA_RESETHAND,
+%
+S_IFMT, S_IFIFO, S_IFCHR, S_IFDIR, S_IFBLK, S_IFREG, S_IFLNK, S_IFSOCK, S_IRWXU, S_IRUSR, S_IWUSR, S_IXUSR, S_IRWXG, S_IRGRP, S_IWGRP, S_IXGRP, S_IRWXO, S_IROTH, S_IWOTH, S_IXOTH, S_ISUID, S_ISGID, S_ISVTX,
+%
+WEXITSTATUS, WIFCONTINUED, WIFEXITED, WIFSIGNALED, WIFSTOPPED, WSTOPSIG, WTERMSIG,
+}
+,
+	keywordstyle=\color{mutedblue}
+}
+
+
+\title{Sistemi operativi}
+\author{Marini Mattia}
+\date{$ 2^o $ semestre $ 2^o $ anno}
+\begin{document}
+\maketitle
+% \begin{cfunctionn}
+% 	int sesso;
+% 	"alacadabra"
+% \end{cfunctionn}
+% \subsubsection*{Virtual machine}
+% 2 tipi di VM: 
+% \begin{itemize}
+%   \item Type 1 hypervisor: su hardware ci sta hypervisor, non OS (VMware)
+%     \begin{itemize}
+%       \item 
+%       i
+%     \end{itemize}
+%   \item Type 2 hypervisor: su hardware gira SO effettivo (es VirtualBox)
+% \end{itemize}
+
+\section{Scheduling}
+\begin{itemize}
+	\item First come first served (FCFS)
+	\item Shortest job first (SJF)
+	      \begin{itemize}
+		      \item Preemptive e non preemptive
+		      \item Ottimo $ \rightarrow  $
+		      \item Si può stimare tempo di burst con media esponenziale:
+		            \[
+			            \tau  _{n+1} = \tau_{n} \cdot \alpha  + t_{n} \cdot \left(1-\alpha \right)
+		            \]
+	      \end{itemize}
+	\item Scheduling a priorità
+	      \begin{itemize}
+		      \item SJF è scheduling a priorità, dove la priorità è data da $ \frac{1}{\text{ lunghezza job }} $
+		      \item Priorità può essere definita internamente (requisiti memoria, numero di file aperi ...) o esternamente (quanto uno paga per servizizo, importanza processo)
+		      \item Problama starving (processo non viene eseguito mai) $ \rightarrow  $ aging (priorità aumenta col passare del tempo)
+	      \end{itemize}
+	\item Higher response ration next (HRRN)
+	      \begin{itemize}
+		      \item  Scheduling a priorità
+		            \[
+			            \text{Priorità} = 1 + \frac{t_{\text{attesa}}}{t_{\text{burst}}}
+		            \]
+	      \end{itemize}
+	\item Round Robin (RR)
+	      \begin{itemize}
+		      \item Definisce \textit{quanto} $ q $, ossia quantità di tempo. Ogni psocesso può eseguire al massimo per $ q $ secondi
+		      \item $ q $ è ottimale se è tale per cui $ t_{\text{burst}} \le  q $  per almeno l'80\% dei processi
+	      \end{itemize}
+\end{itemize}
+
+% \section{Sincronizzazione}
+
+% \lstset{language=c}
+% \lstset{
+% 	language=c,
+% 	morekeywords={sighandler_t, SIG_DFL, SIG_IGN, SIGINT, SIGKILL, SIGTERM ,SIGTSTP ,SIGSTOP ,SIGALRM, SIGCHLD, SIGCONT, SIGSYS, SIGUSR1, SIGUSR2, pid_t, sigset_t, SIG_BLOCK, SIG_UNBLOCK, SIG_SETMASK, SA_RESETHAND, SA_SIGINFO, IPC_CREAT, IPC_EXL, IPC_EXL, key_t, size_t, MSG_NOERROR, IPC_NOWAIT, MSG_EXCEPT, msgqnum_t, pid_t, time_t, msglen_t, IPC_RMID, NULL, key_t, uid_t, gid_t, uid_t, gid_t, pthread_t},
+% 	keywordstyle=\bfseries\ttfamily
+% }
+% \renewcommand\arraystretch{1.5}
+
+
+
+
+
+
+\section{Cheatsheet}
+Qui in seguito una lista di comandi comuni in c e diverse flag da sapere come il padre nostro per gli esercizi
+\subsection{File}
+Tutti i comandi riguardanti scrittura e lettura su files, streams e file descriptors
+\subsubsection{Apertura e chiusura}
+\begin{itemize}
+	\item \lstinline[style=c]|FILE *fopen(const char *path, const char *mode)|
+	      \begin{itemize}
+		      \item \verb|r|: read
+		      \item \verb|w|: write or overwrite (create)
+		      \item \verb|r+|: read and write
+		      \item \verb|w+|: read and write. Create or overwrite
+		      \item \verb|a|: write at end (create)
+		      \item \verb|a+|: read and write at end (create)
+	      \end{itemize}
+	      Returns file descriptor, or \lstinline[style=c]|NULL| on error
+
+	\item \lstinline[style=c]|int fclose(FILE *stream)|
+\end{itemize}
+
+\subsubsection{Lettura}
+\begin{itemize}
+	\item \lstinline[style=c]|int fgetc(FILE *stream)|
+	\item \lstinline[style=c]|char *fgets(char *str, int n, FILE *stream)|
+	      \vskip1mm
+	      Restituisce una stringa da stream e la salva in str. Si ferma quando $ n-1 $ caratteri
+	      sono stati letti, una nuova linea (\verb|\n|) è letta o la fine del file viene raggiunta.
+	      Inserisce anche il carattere di terminazione e, eventualmente, \verb|\n|
+	\item \lstinline[style=c]|int fscanf(FILE *stream, const char *format, ...)|
+	      \vskip1mm
+	      Restituisce il numero di variabili lette
+	\item \lstinline[style=c]|int feof(FILE *stream)|
+\end{itemize}
+\subsubsection{Scrittura}
+\begin{itemize}
+	\item \lstinline[style=c]|int fputc(int char, FILE *stream)|
+	\item \lstinline[style=c]|int fputs(const char *str, FILE *stream)|
+	\item \lstinline[style=c]|int fprintf(FILE *stream, const char *format, ...)|
+	\item \lstinline[style=c]|int fflush(FILE *stream)|
+	\item \lstinline[style=c]|void rewind(FILE *stream)|
+\end{itemize}
+\subsection{File descriptors}
+\subsubsection*{Apertura chiusura}
+\begin{itemize}
+	\item \lstinline[style=c]|int open(const char *pathname, int flags[, mode_t mode])|
+	      \vskip1mm
+	      Le \verb|flags| possono essere:
+	      \begin{table}[H]
+		      \centering
+		      \begin{tabularx}{\linewidth}{p{0.2\textwidth} p{0.2\textwidth} X}
+			      \toprule
+			      \sfblue{Definition}           & \sfblue{Value} & \sfblue{Meaning}                 \\
+			      \midrule
+			      \lstinline[style=c]|O_RDONLY| & \verb|0000700| & Read only mode                   \\
+			      \lstinline[style=c]|O_WRONLY| & \verb|0000400| & Write only mode                  \\
+			      \lstinline[style=c]|O_RDWR|   & \verb|0000200| & Read and write mode              \\
+			      \midrule
+			      \lstinline[style=c]|O_CREAT|  & \verb|0000070| & Create file if non existent      \\
+			      \lstinline[style=c]|O_EXCL|   & \verb|0000040| & Throw error file if non existent \\
+			      \midrule
+			      \lstinline[style=c]|O_APPEND| & \verb|0000007| & Write to end of file             \\
+			      \lstinline[style=c]|O_TRUNC|  & \verb|0000004| & Overwrite whole file content     \\
+			      \bottomrule
+		      \end{tabularx}
+		      \caption{File descriptor flags}
+		      \label{file-descriptor-flags}
+	      \end{table}
+	      % \begin{itemize}
+	      %  \item \lstinline[style=c]|O_RDONLY|, \lstinline[style=c]|O_WRONLY|, \lstinline[style=c]|O_RDWR|: modalità di apertura. Almeno una flag è obbligatoria
+	      %  \item \lstinline[style=c]|O_CREAT|, \lstinline[style=c]|O_EXCL|: rispettivamente crea il file se non esiste oppure fallisce
+	      %  \item \lstinline[style=c]|O_APPEND|, \lstinline[style=c]|O_TRUNC|: rispettivamente scrive in fondo o sovrascrive tutto
+	      % \end{itemize}
+	      La \verb|mode| può essere:
+	      \begin{table}[H]
+		      \centering
+		      \begin{tabularx}{\linewidth}{X X X}
+			      \toprule
+			      \sfblue{Definition}          & \sfblue{Value} & \sfblue{Permission}       \\
+			      \midrule
+			      \lstinline[style=c]|S_IRWXU| & \verb|0000700| & \verb|RWX| mask for owner \\
+			      \lstinline[style=c]|S_IRUSR| & \verb|0000400| & \verb|R| for owner        \\
+			      \lstinline[style=c]|S_IWUSR| & \verb|0000200| & \verb|W| for owner        \\
+			      \lstinline[style=c]|S_IXUSR| & \verb|0000100| & \verb|X| for owner        \\
+			      \midrule
+			      \lstinline[style=c]|S_IRWXG| & \verb|0000070| & \verb|RWX| mask for group \\
+			      \lstinline[style=c]|S_IRGRP| & \verb|0000040| & \verb|R| for group        \\
+			      \lstinline[style=c]|S_IWGRP| & \verb|0000020| & \verb|W| for group        \\
+			      \lstinline[style=c]|S_IXGRP| & \verb|0000010| & \verb|X| for group        \\
+			      \midrule
+			      \lstinline[style=c]|S_IRWXO| & \verb|0000007| & \verb|RWX| mask for other \\
+			      \lstinline[style=c]|S_IROTH| & \verb|0000004| & \verb|R| for other        \\
+			      \lstinline[style=c]|S_IWOTH| & \verb|0000002| & \verb|W| for other        \\
+			      \lstinline[style=c]|S_IXOTH| & \verb|0000001| & \verb|X| for other        \\
+			      \bottomrule
+		      \end{tabularx}
+		      \caption{File permission defines (\lstinline|mode_t|)}
+		      \label{file-permission-defines}
+	      \end{table}
+
+	      % \begin{itemize}
+	      %  \item  Read, write, execute/search by user (owner):
+	      %        \begin{itemize}
+	      %         \item \lstinline[style=c]|S_IRWXU         0000700         // [XSI] RWX mask for owner |
+	      %         \item \lstinline[style=c]|S_IRUSR         0000400         // [XSI] R for owner |
+	      %         \item \lstinline[style=c]|S_IWUSR         0000200         // [XSI] W for owner |
+	      %         \item \lstinline[style=c]|S_IXUSR         0000100         // [XSI] X for owner |
+	      %        \end{itemize}
+	      %  \item  Read, write, execute/search by group:
+	      %        \begin{itemize}
+	      %         \item \lstinline[style=c]|S_IRWXG         0000070         // [XSI] RWX mask for group|
+	      %         \item \lstinline[style=c]|S_IRGRP         0000040         // [XSI] R for group|
+	      %         \item \lstinline[style=c]|S_IWGRP         0000020         // [XSI] W for group|
+	      %         \item \lstinline[style=c]|S_IXGRP         0000010         // [XSI] X for group|
+	      %        \end{itemize}
+	      %  \item  Read, write, execute/search by others
+	      %        \begin{itemize}
+	      %         \item \lstinline[style=c]|S_IRWXO         0000007         // [XSI] RWX mask for other|
+	      %         \item \lstinline[style=c]|S_IROTH         0000004         // [XSI] R for other|
+	      %         \item \lstinline[style=c]|S_IWOTH         0000002         // [XSI] W for other|
+	      %         \item \lstinline[style=c]|S_IXOTH         0000001         // [XSI] X for other|
+	      %        \end{itemize}
+	      % \end{itemize}
+	\item \lstinline[style=c]|int close(int fd)|
+	      \subsubsection{Lettura e scrittura}
+	\item \lstinline[style=c]|ssize_t read (int fd, void *buf, size_t count);|
+	      \vskip1mm
+	      Legge dal file e salva nel buffer \verb|buf| fino a \verb|count| bytes di dati dal file associato con
+	      il file descriptor \verb|fd|.
+
+	\item \lstinline[style=c]|ssize_t write(int fd, const void *buf, size_t count);|
+	      \vskip1mm
+	      Scrive sul file associato al file descriptor \verb|fd| fino a \verb|count| bytes di dati dal buffer
+	      \verb|buf|.
+
+	\item \lstinline[style=c]|off_t lseek(int fd, off_t offset, int whence);|
+	      \vskip1mm
+	      Riposiziona l’offset del file a seconda dell’argomento \verb|offset| partendo da una certa
+	      posizione \verb|whence|
+	      \begin{table}[H]
+		      \centering
+		      \begin{tabular}{l l}
+			      \toprule
+			      \sfblue{Definition}           & \sfblue{Meaning} \\
+			      \midrule
+			      \lstinline[style=c]|SEEK_SET| & File start       \\
+			      \lstinline[style=c]|SEEK_CUR| & Current pos      \\
+			      \lstinline[style=c]|SEEK_END| & File end         \\
+			      \bottomrule
+		      \end{tabular}
+		      \caption{File position defines}
+		      \label{file-position-define}
+	      \end{table}
+\end{itemize}
+\subsection{Misc system calls}
+% time_t time( time_t *second )
+% char * ctime( const time_t *timeSeconds )
+% long random(void);
+% void srandom(unsigned int seed);
+% int chdir( const char *path );
+% char * getcwd( char *buf, size_t sizeBuf );
+% int remove(const char *pathname);
+% Rimuove un file o una directory (chiamando unlink() o rmdir())
+% int creat(const char *path, mode_t mode);
+% int chown(const char *pathname, uid_t owner, gid_t group)
+% int fchown(int fd, uid_t owner, gid_t group)
+% int chmod(const char *pathname, mode_t mode)
+% int fchmod(int fd, mode_t mode)
+
+\begin{itemize}
+	\item \lstinline[style=c]|time_t time(time_t *second);|
+	      \vskip1mm
+	      Restituisce il tempo corrente come numero di secondi trascorsi dal 1 gennaio 1970 (Epoch). Se \verb|second| non è \lstinline[style=c]|NULL|, il valore del tempo viene anche memorizzato in \verb|*second|.
+
+	\item \lstinline[style=c]|char *ctime(const time_t *timeSeconds);|
+	      \vskip1mm
+	      Converte il valore di tempo specificato in \verb|timeSeconds| in una stringa leggibile che rappresenta la data e l'ora.
+
+	\item \lstinline[style=c]|long random(void);|
+	\item \lstinline[style=c]|void srandom(unsigned int seed);|
+	\item \lstinline[style=c]|int chdir(const char *path);|
+	\item \lstinline[style=c]|char *getcwd(char *buf, size_t sizeBuf);|
+
+	\item \lstinline[style=c]|int remove(const char *pathname);|
+	      \vskip1mm
+	      Rimuove un file o una directory specificata in \verb|pathname|, utilizzando \verb|unlink()| o \verb|rmdir()|.
+
+	\item \lstinline[style=c]|int creat(const char *path, mode_t mode);|
+	      \vskip1mm
+	      Crea un nuovo file o sovrascrive un file esistente con il percorso \verb|path| e i permessi specificati in \verb|mode|.
+
+\end{itemize}
+
+\subsubsection{Permessi}
+\begin{itemize}
+	\item \lstinline[style=c]|int chown(const char *pathname, uid_t owner, gid_t group);|
+	      \vskip1mm
+	      Cambia il proprietario e il gruppo del file specificato in \verb|pathname|.
+
+	\item \lstinline[style=c]|int fchown(int fd, uid_t owner, gid_t group);|
+	      \vskip1mm
+	      Cambia il proprietario e il gruppo del file associato al file descriptor \verb|fd|.
+
+	\item \lstinline[style=c]|int chmod(const char *pathname, mode_t mode);|
+	      \vskip1mm
+	      Cambia i permessi del file specificato in \verb|pathname| al valore \verb|mode|. Vedi tabella \ref{file-permission-defines} per i possibili valori di \verb|mode_t|
+
+	\item \lstinline[style=c]|int fchmod(int fd, mode_t mode);|
+	      \vskip1mm
+	      Cambia i permessi del file associato al file descriptor \verb|fd| al valore \verb|mode|.
+\end{itemize}
+
+\subsubsection{Esecuzione}
+\begin{itemize}
+	\item \lstinline[style=c]|int execvpe (const char *file, char *const argv[], char *const envp[])|
+	\item \lstinline[style=c]|int execlpe(const char *file, const char * arg0,..., argn,NULL, char *const envp[])|
+	      \vskip1mm
+	      La parte finale ({\ttfamily exec\textcolor{mutedblue}{\underline{vpe}}}) decide come vengono fornite le variabili da ambiente e gli argomenti dell'eseguibile:
+	      \begin{itemize}
+		      \item \verb|l|: accetta una lista di argomenti
+		      \item \verb|v|: accetta un vettore, quindi un solo argomento di diversi argomenti
+		      \item \verb|p|: usa la variabile d’ambiente PATH per cercare il binario
+		      \item \verb|e|: usa un vettore di variabili d’ambiente (es. \verb|name=value|)
+	      \end{itemize}
+	\item \lstinline[style=c]|int system(const char * command)|
+	      \vskip1mm
+	      Equivalente a \lstinline[style=c]|execl("/bin/sh", "sh", "-c", command, (char *) NULL)|, ma il processo corrente non viene sostituito
+\end{itemize}
+
+\subsection{Processi e gruppi di processi}
+\begin{itemize}
+	\item \lstinline[style=c]|pid_t	 fork(void)|
+	      \vskip1mm
+	      Ritorna 1 nel child e il child \verb|pid| nel parent
+	\item \lstinline[style=c]|pid_t wait (int *status)|
+	      \vskip1mm
+	      Ritorna -1 se non esistono figli, altrimenti uno status $ > 0 $, interpretabile con le macro in tabella \ref{stato-processi}. Nota che \lstinline[style=c]|while(wait(NULL)>0)| aspetta che \textit{tutti} i figli terminino
+	\item \lstinline[style=c]|pid_t waitpid(pid_t pid, int *status, int options)|
+
+	      \begin{itemize}
+		      \item \verb|-n| (aspetta un figlio qualsiasi nel gruppo \verb|n|)
+		      \item \verb|-1| (aspetta un figlio qualsiasi)
+		      \item \verb|0| (aspetta un figlio qualsiasi appartenente allo stesso gruppo)
+		      \item \verb|n| (aspetta il figlio con \verb|PID|=\verb|n|)
+	      \end{itemize}
+	      \begin{table}[H]
+		      \centering
+		      \begin{tabular}{l l}
+			      \toprule
+			      \sfblue{Define}                 & \sfblue{Meaning}                                                                            \\
+			      \midrule
+			      \lstinline[style=c]|WNOHANG|    & ritorna immediatamente se nessun figlio è terminato $ \rightarrow  $ non si resta in attesa \\
+			      \lstinline[style=c]|WUNTRACED|  & ritorna anche se un figlio si è interrotto senza terminare                                  \\
+			      \lstinline[style=c]|WCONTINUED| & ritorna anche se un figlio ha ripreso l’esecuzione                                          \\
+			      \bottomrule
+		      \end{tabular}
+	      \end{table}
+	\item \lstinline[style=c]|pid_t getpid()|
+	\item \lstinline[style=c]|pid_t getppid()|
+	\item \lstinline[style=c]|pid_t getpgid(pid_t pid)|
+	\item \lstinline[style=c]|int setpgid(pid_t pid, pid_t pgid); //set GID of proc. (0=self)|
+\end{itemize}
+
+\subsubsection{Stato processi}
+In funzioni quali \verb|system()| o \verb|wait()| abbiamo
+
+\begin{table}[H]
+	\centering
+	\begin{tabularx}{\linewidth}{l X}
+		\toprule
+		\sfblue{Function}                      & \sfblue{Meaning}                                                              \\
+		\midrule
+		\lstinline[style=c]|WEXITSTATUS(sts)|  & restituisce lo stato vero e proprio (ad esempio il valore usato nella “exit”) \\
+		\lstinline[style=c]|WIFCONTINUED(sts)| & true se il figlio ha ricevuto un segnale \lstinline[style=c]|SIGCONT|         \\
+		\lstinline[style=c]|WIFEXITED(sts)|    & true se il figlio è terminato normalmente                                     \\
+		\lstinline[style=c]|WIFSIGNALED(sts)|  & true se il figlio è terminato a causa di un segnale non gestito               \\
+		\lstinline[style=c]|WIFSTOPPED(sts)|   & true se il figlio è attualmente in stato di “stop”                            \\
+		\lstinline[style=c]|WSTOPSIG(sts)|     & numero del segnale che ha causato lo “stop” del figlio                        \\
+		\lstinline[style=c]|WTERMSIG(sts)|     & numero del segnale che ha causato la terminazione del figlio                  \\
+		\bottomrule
+	\end{tabularx}
+	\caption{Stato dei processi}
+	\label{stato-processi}
+\end{table}
+\subsection{Segnali}
+Tutte le funzioni relative all'invio e alla gestione dei segnali, che sono notifiche inviate ai processi per informarli di eventi particolari. I segnali possono essere inviati da altri processi o dal kernel stesso.
+\subsubsection{Funzioni base}
+\begin{table}[H]
+	\centering
+	\begin{tabular}{l l l}
+		\toprule
+		\sfblue{Signal}                                        & \sfblue{Action}         & \sfblue{Default} \\
+		\midrule
+		\lstinline[style=c]|SIG_DFL|                           & Handler di default      & /                \\
+		\lstinline[style=c]|SIG_IGN|                           & Ignora                  & /                \\
+		\lstinline[style=c]|typedef void (*sighandler_t)(int)| & Funzione handler custom & /                \\
+		\midrule
+		\lstinline[style=c]|SIGINT |                           & CTRL + C                & quit             \\
+		\lstinline[style=c]|SIGKILL|                           & Kill process            & quit             \\
+		\lstinline[style=c]|SIGTERM|                           & Software termination    & quit             \\
+		\lstinline[style=c]|SIGTSTP|                           & CTRL + Z                & quit             \\
+		\lstinline[style=c]|SIGSTOP|                           & Stopped                 & quit             \\
+		\midrule
+		\lstinline[style=c]|SIGALRM|                           & Alarm clock             & quit             \\
+		\lstinline[style=c]|SIGCHLD|                           & Child terminated        & ignore           \\
+		\lstinline[style=c]|SIGCONT|                           & Continue, if stopped    & ignore           \\
+		\lstinline[style=c]|SIGSYS |                           & Bad argument to syscall & quit with dump   \\
+		\lstinline[style=c]|SIGUSR1/SIGUSR2|                   & User signal 1/2         & quit             \\
+		\bottomrule
+	\end{tabular}
+	\caption{Signal defines}
+	\label{signal-defines}
+\end{table}
+Per gestire un segnale posso impostare un handler con due tipi funzioni:
+
+%\begin{noindent}
+\begin{cfunction}
+	sighandler_t signal(int signum, sighandler_t handler)
+\end{cfunction}
+%\end{noindent}
+
+
+%\begin{noindent}
+\begin{cfunction}
+int sigaction(int signum, 
+              const struct sigaction *_Nullable restrict act,
+              struct sigaction *_Nullable restrict oldact)
+\end{cfunction}
+%\end{noindent}
+\begin{itemize}
+	\item \lstinline[style=c]|sighandler_t signal(int signum, sighandler_t handler)|
+	\item \lstinline[style=c]|int sigaction(int signum,| \\
+	      \lstinline[style=c]|              const struct sigaction *_Nullable restrict act,|\\
+	      \lstinline[style=c]|              struct sigaction *_Nullable restrict oldact)|
+\end{itemize}
+I due tipi di funzioni handler possibili sono:
+\begin{itemize}
+	\item \lstinline[style=c]|void (*sa_handler)(int)|
+	\item \lstinline[style=c]|void (*sa_sigaction)(int, siginfo_t *, void *)|
+\end{itemize}
+Per mandare messaggi:
+\begin{itemize}
+	\item \lstinline[style=c]|int kill(pid_t pid, int sig)|
+	\item \lstinline[style=c]|int sigqueue(pid_t pid, int sig, const union sigval value)|
+	\item \lstinline[style=c]|unsigned int alarm(unsigned int seconds)|
+\end{itemize}
+Per aspettare finchè ricevo un messaggio:
+\begin{itemize}
+	\item \lstinline[style=c]|int pause()|
+	\item \lstinline[style=c]|int sigsuspend(const sigset_t *mask)|
+\end{itemize}
+
+\subsubsection*{Blocco dei messaggi}
+
+% \newsavebox{\mycodebox}
+% \begin{lrbox}{\mycodebox}
+% 	\begin{lstlisting}[style=c, frame=none, numbers=none]
+% int sigprocmask(int how,
+%                 const sigset_t *restrict_set,
+%                 sigset_t *restrict_oldset);
+% \end{lstlisting}
+% \end{lrbox}
+%
+% Text before
+% \vtop{%
+% 	\hbox{%
+% 		\begin{minipage}[t]{0.4\textwidth}
+% 			Top-aligned!\\
+% 			dio bestia
+% 		\end{minipage}
+% 	}
+% }
+% text after.
+% \vskip3mm
+
+% asadfa\raisebox{0pt}[0pt][0pt]{\fbox{\parbox[t]{\linewidth}{
+% 			\usebox{\mycodebox}
+% 		}
+% 	}
+% }
+
+
+
+% \begin{cfunction}
+%
+% \hypertarget{sigemptyset}{}
+% \cfunction{int sigemptyset(sigset_t *set)}
+% \cfunction{int sigfillset(sigset_t *set)}
+% \cfunction{int sigaddset(sigset_t *set, int signo)}
+% \cfunction{int sigdelset(sigset_t *set, int signo)}
+% \cfunction{int sigismember(const sigset_t *set, int signo)}
+
+\hypertarget{sigemptyset}{}
+% \begin{noindent}
+\begin{cfunction}
+int sigemptyset(sigset_t *set)
+\end{cfunction}
+% \end{noindent}
+
+\hypertarget{sigfillset}{}
+% \begin{noindent}
+\begin{cfunction}
+int sigfillset(sigset_t *set)
+\end{cfunction}
+% \end{noindent}
+
+\hypertarget{sigaddset}{}
+% \begin{noindent}
+\begin{cfunction}
+int sigaddset(sigset_t *set, int signo)
+\end{cfunction}
+% \end{noindent}
+
+\hypertarget{sigdelset}{}
+% \begin{noindent}
+\begin{cfunction}
+int sigdelset(sigset_t *set, int signo)
+\end{cfunction}
+% \end{noindent}
+
+
+\hypertarget{sigismember}{}
+% \begin{noindent}
+\begin{cfunction}
+int sigismember(const sigset_t *set, int signo)
+\end{cfunction}
+% \end{noindent}
+
+\hypertarget{sigprocmask}{}
+%\begin{noindent}
+\begin{cfunction}
+int sigprocmask(int how,
+                const sigset_t *restrict_set,
+                sigset_t *restrict_oldset)
+\end{cfunction}
+%\end{noindent}
+
+
+\hypertarget{sigpending}{}
+%\begin{noindent}
+\begin{cfunction}
+int sigpending(sigset_t *set)
+\end{cfunction}
+%\end{noindent}
+
+
+
+
+\subsubsection{Handling dei segnali}
+%\begin{noindent}
+\begin{cfunction}
+int sigaction(int signum,
+              const struct sigaction *restrict act,
+              struct sigaction *restrict oldact)
+\end{cfunction}
+%\end{noindent}
+dove la struct \verb|sigaction| è data da:
+
+\begin{lstlisting}[style=c, frame=none, numbers=none]
+struct sigaction {
+		void (*sa_handler)(int); // without payload
+		void (*sa_sigaction)(int, siginfo_t *, void *); // w payload
+		sigset_t sa_mask; //block mask
+		int sa_flags; //options described below
+		void (*sa_restorer)(void); // deprecato
+	};
+\end{lstlisting}
+
+le \lstinline[style=c]|sa_flags| possono essere \lstinline[style=c]|SA_SIGINFO| per mandare payload con segnale, oppure \lstinline[style=c]|SA_RESETHAND|, per reimpostare handler default dopo aver ricevuto un segnale. Se si usa \lstinline|sa_sigaction|, allora \lstinline[style=c]|siginfo_t| è:
+
+\begin{lstlisting}[style=c, frame=none, numbers=none]
+typedef struct siginfo_t{
+	  union sigval si_value; // Più importante
+
+	  int si_signo
+	  int si_code;           // Settato a SI_QUEUE nel caso di sigqueue
+	  int si_errno;
+
+	  pid_t si_pid;          // Importante
+	  uid_t si_uid;          // Importante
+
+	  void *si_addr;
+	  int si_status;
+	  int si_band;
+};
+\end{lstlisting}
+
+In particolare ci interessa il valore di \verb|sigval|, che è ciò che può essere usato per scambiare dati tramite segnali. La struct viene allegata in un comando di \verb|sigqueue|, e ha i seguenti campi:
+
+\begin{lstlisting}[style=c, frame=none, numbers=none]
+union sigval {
+    int sival_int;
+    void *sival_ptr;
+};
+\end{lstlisting}
+
+% struct  sigaction {
+%         union __sigaction_u __sigaction_u;  // signal handler 
+%         sigset_t sa_mask;    // signal mask to apply
+%         int     sa_flags;    // see signal options below
+% };
+%
+% union __sigaction_u {
+%         void    (*__sa_handler)(int);
+%         void    (*__sa_sigaction)(int, siginfo_t *, void *);
+% };
+% struct sigaction {
+%   void (*sa_handler)(int);
+%   void (*sa_sigaction)(int, siginfo_t *, void *);
+%   sigset_t sa_mask; //Signals blocked during handler
+%   int sa_flags; //Inizializza sempre a 0 almeno
+%   // void (*sa_restorer)(void); Deprecated, not POSIX
+% }
+\subsection{Pipes}
+
+\subsubsection{Unnamed}
+\hypertarget{pipe}{}
+%\begin{noindent}
+\begin{cfunction}
+int pipe(int pipefd[2]);
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|fd[0]| lettura
+	\item \verb|fd[0]| scrittura
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item 0 on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+\hypertarget{close}{}
+%\begin{noindent}
+\begin{cfunction}
+int close(int fd);
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|fd| file descriptor da chiudere
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item 0 on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+\subsubsection{Named}
+\hypertarget{mkfifo}{}
+%\begin{noindent}
+\begin{cfunction}
+int mkfifo(char * path, mode_t mode)
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|path|: valid path in fs
+	\item \verb|mode|: file permission, see \Cref{file-permission-defines}
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item 0 on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+\hypertarget{name pipe close}{}
+%\begin{noindent}
+\begin{cfunction}
+int remove(const char *pathname);
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|pathname|: valid path in fs
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item 0 on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+
+\subsubsection*{Read write and properties}
+\hypertarget{read}{}
+%\begin{noindent}
+\begin{cfunction}
+int read(int fd[0], char * data, int num);
+\end{cfunction}
+%\end{noindent}
+
+\hypertarget{write}{}
+%\begin{noindent}
+\begin{cfunction}
+int write(int fd[1], char * data, int num);
+\end{cfunction}
+%\end{noindent}
+
+\hypertarget{fcntl}{}
+%\begin{noindent}
+\begin{cfunction}
+int fcntl(int fd, F_SETFL, O_NONBLOCK);
+\end{cfunction}
+%\end{noindent}
+Cambia le proprietà di un file descriptor. In particolare la usiamo per rendere il file descriptor \textit{non bloccante}. Se scrittura è non bloccante allora causa errore se il buffer è pieno
+Vedi \Cref{file-permission-defines} per \verb|mode_t|
+
+\subsection{Code}
+
+\hypertarget{ftok}{}
+%\begin{noindent}
+\begin{cfunction}
+key_t ftok(const char *path, int id)
+\end{cfunction}
+%\end{noindent}
+
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|path|: path a un file \textit{esistente}
+	\item \verb|id|: numero di chiave generata dal file specificato. Da ogni \verb|path|, posso generare $ 1\ldots n $ chiavi
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item Chiave \verb|key_t| on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+
+\hypertarget{msgget}{}
+%\begin{noindent}
+\begin{cfunction}
+int msgget(key_t key, int msgflg);
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|key|: chiave generata da \hyperlink{ftok}{\lstinline[style=c]|ftok()|} o in alternativa \lstinline[style=c]|IPC_PRIVATE|, se si intende utilizzare la coda fra un gruppo di processi
+	\item \verb|msgflg|: specifica flags di creazione in stile \hyperlink{open}{open} e permessi \verb|mode_t|. Può essere effettuato un or fra le seguenti costanti:
+	      \begin{itemize}
+		      \item \lstinline[style=c]|IPC_CREAT|, \lstinline[style=c]|IPC_EXL|
+		      \item \verb|mode_t|: vedi \cref{file-permission-defines}
+	      \end{itemize}
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item 0 on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+\hypertarget{msgsnd}{}
+%\begin{noindent}
+\begin{cfunction}
+int msgsnd(int msqid, const void *msgp, size_t msgsz, int msgflg);
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|msqid|: id valido di una msg queue
+	\item \verb|msgp|: puntatore a struttura dati da spedire. La struttura deve avere forma come indicato \hyperlink{struct message}{qui}
+	\item \verb|msgsz|: la dimensione in bytes del \underline{payload} del messagio
+	\item \verb|msgflg|: può essere \lstinline[style=c]|IPC_NOWAIT| se si vuole terminare generando un errore nel caso in cui:
+	      \begin{itemize}
+		      \item Non c'è spazio nella coda
+		      \item Il limite di messaggi totale per tutte le code del sistema è stato raggiunto
+	      \end{itemize}
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item 0 on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+Il messaggio deve essere strutturato come segue:
+\hypertarget{struct message}{}
+\begin{lstlisting}[style=c, frame = none]
+struct message {
+  long type;
+  struct text;
+};
+\end{lstlisting}
+\hypertarget{msgrcv}{}
+%\begin{noindent}
+\begin{cfunction}
+size_t msgrcv(int msqid, void *msgp, size_t msgsz, long msgtyp, int msgflg);
+\end{cfunction}
+%\end{noindent}
+
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|msqid|: id valido di una msg queue
+	\item \verb|msgp|: puntatore a struttura dati in cui salvare il messaggio. La struttura deve avere forma come indicato \hyperlink{struct message}{qui}
+	\item \verb|msgsz|: la dimensione in bytes del \underline{payload} del messagio
+	\item \verb|msgtyp|: il tipo di messaggio da estrarre:
+	      \begin{itemize}
+		      \item 0 primo messaggio
+		      \item $ >0 $ primo messaggio con tipo == \verb|msgtype|
+		      \item $ <0 $ primo messaggio con tipo $ \le  \left|\text{ \ttfamily msgtype }\right|$
+	      \end{itemize}
+	\item \verb|msgflg|: può essere
+	      \begin{itemize}
+		      \item \lstinline[style=c]|MSG_NOERROR|: tronca in caso msgsz troppo grande
+		      \item \lstinline[style=c]|IPC_NOWAIT|: ritorna immediatamente se non esiste un messaggio del tipo specificato
+		      \item \lstinline[style=c]|MSG_EXCEPT|: trova primo messaggio che ha tipo DIVERSO da msgtype
+	      \end{itemize}
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item Numero di bytes messi in \verb|msgp| on \textit{success}
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+%\begin{noindent}
+\begin{cfunction}
+int msgctl(int msqid, int cmd, struct msqid_ds *buf)
+\end{cfunction}
+%\end{noindent}
+\sfblue{Parametri}
+\begin{itemize}
+	\item \verb|msgqid|: id di una coda esistente
+	\item \verb|cmd|: una flag che specifica l'operazione da eseguire
+	\item  \verb|buf|: struttura dati in cui immagazzinare le informazioni, con la forma definita \hyperlink{msquid_ds}{qui}
+\end{itemize}
+\sfblue{Ritorno}
+\begin{itemize}
+	\item $ \ge 0 $ on success, dipende da quanto specificato in \verb|cmd|
+	\item -1 on \textit{failure}
+	\item \verb|errno| is set
+\end{itemize}
+
+% In particolare, \lstinline|msgctl(queueId,IPC_RMID,NULL)|
+\hypertarget{msquid_ds}{}
+La structura \verb|msqid_ds| è definita come segue:
+%\begin{noindent}
+\begin{cfunctionlarge}
+struct msqid_ds {
+
+  unsigned long msg_cbytes; // # of bytes in queue 
+  msgqnum_t msg_qnum; // # of messages in queue 
+  msglen_t msg_qbytes; // Maximum # of bytes in queue 
+
+  struct ipc_perm msg_perm; // See below 
+
+  time_t msg_stime; // Time of last msgsnd(2) 
+  time_t msg_rtime; // Time of last msgrcv(2) 
+  time_t msg_ctime; //Time of creat/mod by msgctl
+  pid_t msg_lspid; // PID of last msgsnd(2) 
+  pid_t msg_lrpid; // PID of last msgrcv(2) 
+
+}
+
+
+struct ipc_perm {
+
+  unsigned short mode; // Permissions 
+  key_t __key; // Key supplied to msgget(2) 
+
+  uid_t uid; // Effective UID of owner 
+  gid_t gid; // Effective GID of owner 
+  uid_t cuid; // Effective UID of creator 
+  gid_t cgid; // Effective GID of creator 
+
+  unsigned short __seq; // Sequence number 
+
+};
+\end{cfunctionlarge}
+%\end{noindent}
+
+
+% \subsection{Pipes e FIFO}
+% \begin{itemize}
+% 	\item \lstinline[style=c]|int pipe(int pipefd[2]) //fd[0] lettura, fd[1] scrittura|
+% 	\item \lstinline[style=c]|int mkfifo(const char *pathname, mode_t mode)|
+% \end{itemize}
+\subsection{Threads e mutex}
+\begin{itemize}
+	\item \lstinline[style=c]|int pthread_mutex_init(pthread_t * mutex, NULL)|
+	\item \lstinline[style=c]|int pthread_create(pthread_t * thread, NULL, void* (* function) (void *), void * args)|
+	\item \lstinline[style=c]|int pthread_mutex_unlock(pthread_t * mutex)|
+	\item \lstinline[style=c]|int pthread_mutex_lock(pthread_t * mutex)|
+	\item \lstinline[style=c]|int pthread_join(pthread_t thread, void **value_ptr)|
+	      i
+\end{itemize}
+\section{Esercizi}
+
+\begin{esercizio}{{String over signals \href{run:./files/esercizi/string\_over\_signals/}{(string\_over\_signals)}}}
+	Crea un eseguibile che prenda in input il pid di un processo \verb|reader|. Il processo reader attende che venga inoltrato un intero messaggio (un vettore di char). Il processo \verb|writer| deve condividere un messaggio sfruttando una catena di segnali. Scrivere un \verb|makefile| che compili entrambi i files e che runni \verb|reader| e \verb|writer|, fornendo al secondo il \verb|pid| del primo tramite un messaggio su di una named pipe
+\end{esercizio}
+
+\begin{esercizio}{{Chat fra processi \href{run:./files/esercizi/chat_fra_processi/}{(chat\_fra\_processi)}}}
+	Crea un eseguibile che rappresenti un telefono cellulare che può inviare o ricevere messaggi.
+	\begin{itemize}
+		\item Quanto l'eseguibile viene runnato viene presentanto un prompt all'utente che chiede di inserire un nome
+		\item Il processo viene registrato su di un file \verb|cellphones.txt|, in cui sono contenuti tutti i pid e i nomi del cellulari presenti nella rete.
+		\item Ripetutamente viene mostrato un prompt in cui si chiede all'utente se si voglia \textit{visualizzare} i messaggi o \textit{spedirne} uno
+		      \begin{itemize}
+			      \item \textit{Visualizza messaggi}: vengono mostrati tutti i messaggi ricevuti. Al massimo immagazzinare 255 messaggi di lunghezza massima 255
+			      \item \textit{Invia messaggio}: viene mostrato un prompt che permette di selezionare un dispositivo e di iviare un messaggio
+		      \end{itemize}
+	\end{itemize}
+	The device name can also be given as the first command line argument
+\end{esercizio}
+
+\begin{esercizio}{{Fifo basic \href{run:./files/esercizi/fifo_basic/}{(fifo\_basic)}}}
+	Creare un programma che prenda in input un numero \verb|n| e spawni \verb|n| processi. Ogni processo child deve aprire un file \verb|<pid>.txt| nella cartella \verb|tmp|. Ogni processo deve acsoltare per un numero indefinito di messaggi su di una unnamed pipe fino all'arrivo di un messaggio speciale, il quale termina il processo child. Per ogni messaggio stampare una rappresentazione sul file e stampare \textit{quit} quando arriva la sequenza che termina il figlio.
+\end{esercizio}
+\end{document}
