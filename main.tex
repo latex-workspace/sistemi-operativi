@@ -1,5 +1,6 @@
 %&../.preamble
-\endofdump
+\externalize{../.preamble}
+
 \usepackage[nameinlink, italian]{cleveref}
 \tcbuselibrary{listingsutf8}
 
@@ -40,10 +41,6 @@
   }%
 \crefname{myfunctions}{funzione}{funzioni}
 \Crefname{myfunctions}{Funzione}{Funzioni}
-
-\usetikzlibrary{external}
-\tikzset{external/system call={pdflatex --shell-escape --fmt=../.preamble --halt-on-error -jobname "\image" "\endofdump\texsource"}}
-\tikzexternalize[prefix=tikz/]
 
 \lstset{
 	classoffset = 0,
