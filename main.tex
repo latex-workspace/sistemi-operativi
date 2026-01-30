@@ -2,6 +2,7 @@
 \externalize{../.preamble}
 
 \usepackage[nameinlink, italian]{cleveref}
+\usepackage{contour}
 \tcbuselibrary{listingsutf8}
 
 % \newcounter{myfunctions}
@@ -121,13 +122,158 @@ WEXITSTATUS, WIFCONTINUED, WIFEXITED, WIFSIGNALED, WIFSTOPPED, WSTOPSIG, WTERMSI
 %   \item Type 2 hypervisor: su hardware gira SO effettivo (es VirtualBox)
 % \end{itemize}
 
-\section{Scheduling}
+\section{Storia calcolatori}
+L'evoluzione dei computer è divisa in 5 generazioni. I principale driver di questo progresso è l'aumento della potenza di calcolo della CPU.
+\subsection{1a generazione}
 \begin{itemize}
-	\item First come first served (FCFS)
-	\item Shortest job first (SJF)
+	\item Computer a valvole
+	\item Giganti e gestiti su prenotazione
+	\item Operatore = programmatore (l'inserimento di programmi e la gestione di questi avviene manualmente)
+	\item Utilizza schede perforate
+	\item Già si sviluppavano piccole "librerie" di funzioni comuni, compilatori, linker e loaders
+	\item Già si sviluppavano i \textit{driver}, ossia programmi per gestire periferiche quali lettori/perforatori di schede
+\end{itemize}
+\subsection{2a generazione}
+\begin{itemize}
+	\item Introduzione del transistor
+	\item Automatic job sequencing: ora non è necessario che vi sia intervento manuale fra un job e l'altro. E' tutto gestito dal \textit{monitor residente}
+	      \begin{itemize}
+		      \item \textit{Monitor}: gestore
+		      \item \textit{Residente}: è sempre residente in memoria, sempre caricato
+	      \end{itemize}
+	\item Componenti monitor residente:
+	      \begin{itemize}
+		      \item Driver per dispositivi di I/O
+		      \item Sequenzializzatore  dei job
+		      \item Interprete di schede di controllo (lettura ed esecuzione)
+	      \end{itemize}
+	\item \textit{Job Control Language}: linguaggio di programmazione per controllare la sequenzalizzazione dei jobs
+\end{itemize}
+Il problema di questa archietettura è il fatto che l'input IO è molto più lento della cpu, ad esempio:
+\begin{itemize}
+	\item Compilatore può processare 300 schede/sec
+	\item Velocità lettore di schede: 20 schede/sec
+	\item Lettura di un programma di 1200 schede:
+	      \begin{align*}
+		      4 \text{sec CPU} &  & 60 \text{sec I/O}
+	      \end{align*}
+	      \[
+		      \text{Utilizzo CPU} = \frac{4}{60} \rightarrow 6.25\%
+	      \]
+	      questo è un problema siccume la CPU non è mai attiva durante l'IO
+\end{itemize}
+La soluzione principale consisteva nell'uso dei nastri magnetici, con velocità di scrittura/lettura nettamente superiore a quella delle schede perforate. Il procedimento è il seguente:
+\begin{itemize}
+	\item Una seconda macchina si occupa di trascrivere i programmi su nastri magnetici in maniera asincrona
+	\item La macchina principale legge da questi, senza bloccare la lettura/scrittura nella seconda macchina
+\end{itemize}
+Per questo il collo di bottiglia diventa la velocità dei nastri magnetici. Questo meccanismo è detto \textit{operazione offline}
+\subsubsection{Interrupt e DMA}
+Per avere IO  e CPU asincrona è necessario un metodo per notificare di quando un dispositivo a finito.
+\vskip3mm
+\sfblue{Interrupt}: segnale inviato da una periferica alla CPU per notificare la fine di un'operazione di IO
+\begin{itemize}
+	\item CPU: starta job su una periferica (es. lettore schede) e continua esecuzione se possibile
+	\item PERIFERICA: esegue job in modo asincrono rispetto alla CPU
+	\item PERIFERICA: una volta finito invia interrupt alla CPU
+	\item CPU: gestisce routine destinata a quel tipo di interrupt
+\end{itemize}
+\vskip3mm
+\sfblue{DMA}: per periferiche veloci, gestire molti interrupt diventa inefficiente, dunque si preferisce il \textit{direct memory access}
+\begin{itemize}
+	\item Uno specifico controllore HW (DMA controller) si occupa del trasferimento di blocchi di dati tra I/O e memoria senza interessare la CPU
+	\item Un solo interrupt per blocco di dati
+\end{itemize}
+Di fatto, i dati non devono essere copiati dalla CPU, ma la CPU delega la copia/spostamento al DMA controller
+\subsubsection{Buffering e spooling}
+\begin{definizione}{Buffering e spooling}
+	Buffering e spooling indicano in genere tecniche per sovrappore operazioni CPU e operazioni IO:
+	\begin{itemize}
+		\item \textit{Buffering} sovrapposizione fra operazioni relative allo \textit{stesso job}
+		\item \textit{Spooling} sovrapposizione fra operazioni relative a \textit{job diversi}
+	\end{itemize}
+\end{definizione}
+Il buffering porta un miglioramento solo marginale in quanto l'IO è sempre molto più lento che il tempo di CPU.
+Lo spooling è problematico perché i nastri magnetici sono sequenziali e non si può srivere/leggere contemporaneamente
+\vskip3mm
+Questo verrà poi miglioraro dall'avvento dei dischi rigidi ad accesso casuale:
+\begin{itemize}
+	\item Unico grande buffer per tutti i job
+	\item Nasce il concetto di job scheduling (chi deve/può essere caricato sul disco?)
+\end{itemize}
+
+\subsection{3a generazione}
+\begin{itemize}
+	\item Introduzionione della multiprogrammazione, i job eseguiti in maniera sequenziale non riusciranno mai a tenere occupata la CPU. L'utente ha l'impressione di avere sempre a disposizione tutta la potenza di calcolo
+	\item Tastiera
+	      \begin{itemize}
+		      \item Decisioni sull’evoluzione del sistema basate su comandi utente
+		      \item Comandi brevi vs. job lunghi
+	      \end{itemize}
+	\item Monitor: output immediato durante l’esecuzione
+	\item File system
+	\item Astrazione del sistema operativo per accedere a dati e programmi
+	\item La multiprogrammazione necessita tre tipi di protezione, dato che più job possono essere concorrenti
+	      \begin{itemize}
+		      \item  \textit{I/O} (programmi diversi non devono usare I/O contemporaneamente). Protezione tramite dual mode:
+		            \begin{itemize}
+			            \item I processi per usare IO devono passare da modalità \textit{USER} a modalità \textit{SUPERVISOR}
+			            \item Switch effettuato tramite system call + interrupt hardware
+		            \end{itemize}
+		      \item  \textit{Memoria} (un programma non può leggere/scrivere in una zona di memoria che non gli “appartiene”). Realizzata con registri limite associati ad ogni processo. Il limite può essere cambiato solo da S.O. con istruzioni privilegiate
+		      \item  \textit{CPU} (prima o poi il controllo della CPU deve tornare al S.O.). Realizzato con timer, dopo il quale in controllo torna al S.O.
+	      \end{itemize}
+\end{itemize}
+\subsubsection{4a generazione}
+\begin{itemize}
+	\item S.O. per PC e workstation
+	      \begin{itemize}
+		      \item Uso “personale” dell’elaboratore
+		      \item Interfacce grafiche (GUI)
+	      \end{itemize}
+	\item S.O. di rete
+	      \begin{itemize}
+		      \item Separazione logica delle risorse remote
+		      \item Accesso risorse remote $ \neq $ accesso risorse locali
+	      \end{itemize}
+	\item S.O. distribuiti
+	      \begin{itemize}
+		      \item Non-separazione logica delle risorse remote
+		      \item Accesso risorse remote = accesso risorse locali
+	      \end{itemize}
+\end{itemize}
+
+\subsubsection{5a generazione}
+
+\begin{itemize}
+	\item S.O. per supportare più core sulla stessa CPU: MIMD
+	\item S. O. per piattaforme mobili: iOS, Android, Window Mobile, piattaforme HW eterogenee
+	\item Specializzazione dei S.O: embedded, real-time, networking, etc.
+\end{itemize}
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/architettura 5a generazione.png }
+\end{center}
+\begin{itemize}
+	\item Coherent bus: i dati vengono modificati e le altri componenti vedono il cambiamento in modo sincronizzato
+	\item Non-coherent bus: i dati vengono modificati e le altri componenti non hanno garanzia di vedere subito la versione aggiornata
+	\item FPGA (\textit{Field Programmable Gate Array}): unità logica hardware programmabile per compiere azioni specializzate (crittografia, AI, ecc ecc). Non presente sui dispositivi consumer level
+\end{itemize}
+
+
+\section{Scheduling}
+Abbiamo 3 metriche di scheduling:
+\begin{itemize}
+	\item $ t_w $: \textit{tempo di attesa}: tempo complessivo che il processo spende nella ready queue
+	\item $ t_r $: \textit{tempo di risposta}: tempo che il processo spende nella ready queue prima di essere usato per la prima volta alla CPU
+	\item $ t_t $: \textit{tempo di turnaround}: tempo che impiega il processo da quando entra nella ready queue per la prima volta a totale completamento
+\end{itemize}
+\subsection{Algoritmi di scheduling}
+\begin{itemize}
+	\item First come first served (FCFS): servo i processi in ordine di arrivo, senza preemption
+	\item Shortest job first (SJF):
 	      \begin{itemize}
 		      \item Preemptive e non preemptive
-		      \item Ottimo $ \rightarrow  $
+		      \item Ottimo $ \rightarrow  $ minimizza tempo di attesa $ t_w $
 		      \item Si può stimare tempo di burst con media esponenziale:
 		            \[
 			            \tau  _{n+1} = \tau_{n} \cdot \alpha  + t_{n} \cdot \left(1-\alpha \right)
@@ -139,9 +285,9 @@ WEXITSTATUS, WIFCONTINUED, WIFEXITED, WIFSIGNALED, WIFSTOPPED, WSTOPSIG, WTERMSI
 		      \item Priorità può essere definita internamente (requisiti memoria, numero di file aperi ...) o esternamente (quanto uno paga per servizizo, importanza processo)
 		      \item Problama starving (processo non viene eseguito mai) $ \rightarrow  $ aging (priorità aumenta col passare del tempo)
 	      \end{itemize}
-	\item Higher response ration next (HRRN)
+	\item Higher response ratio next (HRRN)
 	      \begin{itemize}
-		      \item  Scheduling a priorità
+		      \item  Scheduling a priorità non preemptive
 		            \[
 			            \text{Priorità} = 1 + \frac{t_{\text{attesa}}}{t_{\text{burst}}}
 		            \]
@@ -153,6 +299,664 @@ WEXITSTATUS, WIFCONTINUED, WIFEXITED, WIFSIGNALED, WIFSTOPPED, WSTOPSIG, WTERMSI
 	      \end{itemize}
 \end{itemize}
 
+\begin{table}[H]
+	\centering
+	\begin{tabular}{l p{5cm} p{5cm}}
+		\toprule
+		\textbf{Algoritmo} & \textbf{Vantaggi}                                                                                                          & \textbf{Svantaggi}                                                                                                                                                     \\
+		\midrule
+		FCFS               & Non richiede conoscenza dei tempi di esecuzione                                                                            & Problema \textit{convoy effect}, non adatto a sistemi interattivi ($ t_r $ alto)                                                                                       \\
+		\midrule
+		SJF                & Minimo tempo medio d’attesa teorico, ottimo per sistemi batch                                                              & Richiede conoscenza o stima precisa dei burst time, può causare \textit{starvation} dei processi lunghi, non adatto a sistemi interattivi                              \\
+		\midrule
+		HRRN               & Compromesso tra FCFS e SJF, riduce il rischio di \textit{starvation} dei processi lunghi, adatta la priorità dinamicamente & Più complesso da implementare, richiede stima dei burst time                                                                                                           \\
+		\midrule
+		RR                 & Equo tra i processi, buono per sistemi interattivi, migliora la risposta percepita dagli utenti                            & Prestazioni dipendono dalla scelta del \textit{quantum}, overhead dovuto ai frequenti switch di contesto, tempi di attesa possono aumentare se il quantum è mal scelto \\
+		\bottomrule
+	\end{tabular}
+	\caption{Confronto tra algoritmi di scheduling principali}
+	\label{tab:scheduling}
+\end{table}
+
+\subsection{Valutare efficienza algoritmi scheduling}
+Ci sono 4 modi principalmente:
+\begin{itemize}
+	\item \textit{Modello deterministico}: si prende set di dati e si fanno conti, come fatto nel corso
+	\item \textit{Modello a reti di code}: si analizzano distribuzioni di probabilità riguardanti le lunghezze di $ t_{burst} $ e i tempi di arrivo dei processi $ t_{arr} $
+	\item \textit{Simulazione}: si effettua simulazione di un modello effettivamente implementato utilizzando dati reali o generati casualmente
+	\item \textit{Implementazione}: si implementa l'algoritmo in un sistema reale e si misurano le prestazioni
+\end{itemize}
+
+\section{Sicnronizzazione tra processi}
+Per garantire la coerenza dei dati in applicazioni multiprogrammate sono necessari 3 criteri:
+\begin{itemize}
+	\item \textit{Mutua esclusione}: un processo alla volta può accedere alla sezione critica
+	\item \textit{Progresso}: solo i processi che stanno per entrare nella sezione critica possono decidere chi entra e la decisione non può essere rimandata all’infinito
+	\item \textit{Attesa limitata} (bounded waiting): deve esistere un massimo numero di volte per cui un processo può aspettare (di seguito)
+\end{itemize}
+
+\subsection{Sincronizzazione fra 2 processi}
+Inizialmente è più semplice affrontare il problema della sincronizzazione fra 2 processi $ i $ e $ j $
+\subsubsection*{Tentativo 1}
+Supponendo di avere solo due processi, identificati con $ i $ e $ j $, allora abbiamo che:
+\begin{algoritmo}{Tenatativo sinc 1}
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{processo $ i $}
+			\While{\KwTrue}{
+				\While{turn $\neq$ i}{
+					\Comment{Attendi il turno}
+				}
+				\Comment{Sezione critica}
+				$turn \gets j$\;
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{processo $ j $}
+			\While{\KwTrue}{
+				\While{turn $\neq$ j}{
+					\Comment{Attendi il turno}
+				}
+				\Comment{Sezione critica}
+				$turn \gets i$\;
+			}
+		\end{algorithm}
+	\end{minipage}
+\end{algoritmo}\label{tentativo 1}
+Problema: \textit{violazione del criterio di progresso}; non rispatta il criterio di \textit{progress}. Se uno dei due processi non ha più interesse ad entrare, allora l'altro potrebbe entrare solo una volta, non ripetutamente. Il criterio di \textit{progress} vuole che un processo possa entrare \textit{appena possibile} se nessuno sta contendendo la sezione critica
+
+\subsubsection{Tentativo 2}
+Per sopperire al problema di \textit{violazione del criterio di progresso} dell'algoritmo in \cref{tentativo 1}, possiamo tentare quanto segue
+\begin{algoritmo}{Tentativo sinc 2}
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{processo $i$}
+			$\Bool\ \mathit{flag}[2]$ \Comment*[r]{false}
+			\While{\KwTrue}{
+				flag[$i$] $\gets$ \KwTrue\;
+				\While{flag[$j$] = \KwTrue}{
+					\Comment{Attendi che $j$ esca dalla sezione critica}
+				}
+				\Comment{Sezione critica}
+				flag[$i$] $\gets$ \KwFalse\;
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{processo $j$}
+			$\Bool\ \mathit{flag}[2]$ \Comment*[r]{false}
+			\While{\KwTrue}{
+				flag[$j$] $\gets$ \KwTrue\;
+				\While{flag[$i$] = \KwTrue}{
+					\Comment{Attendi che $i$ esca dalla sezione critica}
+				}
+				\Comment{Sezione critica}
+				flag[$j$] $\gets$ \KwFalse\;
+			}
+		\end{algorithm}
+	\end{minipage}
+\end{algoritmo}
+Problema: \textit{deadlock}; se l'interleaving fosse:
+\begin{enumerate}
+	\item \verb|flag[i] = true|
+	\item \verb|flag[j] = true|
+	\item \verb|while(flag[i] = true)|
+	\item \verb|while(flag[j] = true)|
+\end{enumerate}
+allora si finirebbe in deadlock!
+\vskip3mm
+Anche invertendo le righe \verb|flag[i] = true| e \verb|while flag[i] = true do| non funzionerebbe. Violerei il criterio di \textit{mutua esclusione}, ad esempio con la seguente interleaving:
+\begin{enumerate}
+	\item \verb|while(flag[i] = true)|
+	\item \verb|while(flag[j] = true)|
+	\item \verb|flag[i] = true|
+	\item \verb|flag[j] = true|
+\end{enumerate}
+
+\subsubsection{Tentativo sinc 3}
+\begin{algoritmo}{Tentativo 3}
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{processo $i$}
+			\vskip3mm
+			$\Bool\; \mathit{flag}[2]$ \Comment*[r]{false}
+			$\Int\; \mathit{turn}$\;
+			\vskip3mm
+
+			\While{\KwTrue}{
+				$\mathit{flag}[i] \gets \KwTrue$ \;
+				$\mathit{turn} \gets j$ \;
+				\While{$\mathit{flag}[j] = \KwTrue$ \And $\mathit{turn} = j$}{
+					\Comment{Attendi che $j$ esca dalla sezione critica}
+				}
+				\Comment{Sezione critica}
+				$\mathit{flag}[i] \gets \KwFalse$ \;
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{processo $j$}
+			\vskip3mm
+			$\Bool\; \mathit{flag}[2]$ \Comment*[r]{false}
+			$\Int\; \mathit{turn}$\;
+			\vskip3mm
+
+			\While{\KwTrue}{
+				$\mathit{flag}[j] \gets \KwTrue$ \;
+				$\mathit{turn} \gets i$ \;
+				\While{$\mathit{flag}[i] = \KwTrue$ \And $\mathit{turn} = i$}{
+					\Comment{Attendi che $i$ esca dalla sezione critica}
+				}
+				\Comment{Sezione critica}
+				$\mathit{flag}[j] \gets \KwFalse$ \;
+			}
+		\end{algorithm}
+	\end{minipage}
+\end{algoritmo}
+Questo algoritmo è \textit{corretto}. Segue la dimostrazione
+\begin{itemize}
+	\item \textit{Mutua esclusione}
+	      \begin{itemize}
+		      \item Ogni processo entra nella sezione critica solo \verb|flag[j]=false| o \verb|turn=i|
+		      \item I due processi non possono essere entrambi nella sezione critica in quanto se avessero superato entrambi il while, allora entrambe le flag sarebbero \verb|true|, ma \verb|turn| può essere o $ i $ o $ j $
+	      \end{itemize}
+	\item \textit{Progresso}
+	      \begin{itemize}
+		      \item Se un processo \textit{non} vuole entrare nella sezione critica allora non partecipa in alcun modo alla decisione (\textit{progresso})
+	      \end{itemize}
+	\item \textit{Attesa limitata}
+	      \begin{itemize}
+		      \item L'attesa è limitata in quanto se il processo $ j $ fosse nel while, allora ho più opzioni
+		      \item \verb|flag[i] = false| allora $ j $ entra subito
+		      \item \verb|flag[i] = true|, \verb|turn=j| allora $ j $ entra subito
+		      \item \verb|flag[i] = true|, \verb|turn=i| allora entra $ i $, ma $ j $ entrerà dopo un solo ciclo di $ i $
+	      \end{itemize}
+\end{itemize}
+\subsection{Sincronizzazione fra $ n $ processi}
+Questo problema è già più complicato. Vediamo innanzitutto l'algoritmo del fornaio
+
+\subsubsection{Algoritmo del fornaio 1}
+\begin{algoritmo}{Fornaio 1}
+	\begin{algorithm}[H]
+		\Comment{processo $i$}
+		$\Int\; \mathit{number}[N] = \left[0,\ldots ,0\right]$ \Comment*[r]{ultimo numero scelto}
+		\vskip3mm
+		\While{\KwTrue}{
+			$\mathit{number}[i] \gets \max(\mathit{number}[0],\ldots,\mathit{number}[N{-}1]) + 1$\;
+			\For{$j \gets 0$ \KwTo $N - 1$}{
+				\While{$\mathit{number}[j] \neq 0\ \And\ \mathit{number}[j] < \mathit{number}[i]$}{
+					\Comment{j è in sezione critica e ha numero inferiore}
+				}
+			}
+			\Comment{sezione critica}
+			$\mathit{number}[i] \gets 0$\;
+		}
+	\end{algorithm}
+\end{algoritmo}
+
+Problemi: \textit{violazione di mutua esclusione e bounded waiting}; i numeri non sono scelti in maniera atomica nella funzione \verb|max| e non si gestisce il caso in cui i numeri estratti sono uguali
+
+\subsubsection{Algoritmo del fornaio 2}
+\begin{algoritmo}{Algoritmo del fornaio 2}
+	\begin{algorithm}[H]
+		\Comment{processo $i$}
+		$\Bool\; \mathit{choosing}[N]$ \Comment*[r]{$P_i$ sceglie un numero}
+		$\Int\; \mathit{number}[N]$ \Comment*[r]{ultimo numero scelto}
+		\vskip3mm
+		\While{\KwTrue}{
+			$\mathit{choosing}[i] \gets \KwTrue$\;
+			$\mathit{number}[i] \gets \max(\mathit{number}[0], \ldots, \mathit{number}[N{-}1]) + 1$\;
+			$\mathit{choosing}[i] \gets \KwFalse$\;
+			\For{$j \gets 0$ \KwTo $N - 1$}{
+				\While{$\mathit{choosing}[j] = \KwTrue$}{
+					\;
+				}
+				\While{$\mathit{number}[j] \neq 0\ \And\ \mathit{number}[j] < \mathit{number}[i]$}{
+					\;
+				}
+			}
+			\Comment{sezione critica}
+			$\mathit{number}[i] \gets 0$ \;
+		}
+	\end{algorithm}
+\end{algoritmo}
+Problema: \textit{non vengono gestiti i casi in cui $ number\left[i\right] = number\left[j\right] $}; questi casi possono accadere in quanto l'operazione \verb|max| non è atomica
+
+\subsubsection{Algoritmo del fornaio 3}
+\begin{algoritmo}{Algoritmo del fornaio 3}
+	\begin{algorithm}[H]
+		\Comment{processo $i$}
+		$\Bool\; \mathit{choosing}[N]$ \Comment*[r]{$P_i$ sceglie un numero}
+		$\Int\; \mathit{number}[N]$ \Comment*[r]{ultimo numero scelto}
+		\vskip3mm
+		\While{\KwTrue}{
+			$\mathit{choosing}[i] \gets \KwTrue$ \;
+			$\mathit{number}[i] \gets \max(\mathit{number}[0], \ldots, \mathit{number}[N{-}1]) + 1$ \;
+			$\mathit{choosing}[i] \gets \KwFalse$ \;
+			\For{$j \gets 0$ \KwTo $N - 1$}{
+				\While{$\mathit{choosing}[j] = \KwTrue$}{
+					\;
+				}
+				\While{
+					$\mathit{number}[j] \neq 0\ \And $\\
+					$ \bigl[
+							\mathit{number}[j] < \mathit{number}[i]\ \Or\ $ \\
+							$\mathit{number}[j] = \mathit{number}[i]\ \And\ (j < i) \bigr]$
+				}{
+					\;
+				}
+			}
+			\Comment{sezione critica}
+			$\mathit{number}[i] \gets 0$ \;
+		}
+	\end{algorithm}
+\end{algoritmo}
+
+\subsection{Sicnronizzazione hardware test and set}
+In hardware possono essere implementate istruzioni atomiche per raggiungere la sincronizzazione. La funzione \verb|test_and_set| esegue quanto seguen, tutto atomicamente:
+\begin{algoritmo}{Test and set}
+	\begin{algorithm}[H]
+		\SetKwFunction{TestAndSet}{TestAndSet}
+		\Fn{\Bool \TestAndSet{$\Bool\;\&\mathit{var}$}}{
+			$\Bool\; \mathit{temp}$\;
+			$\mathit{temp} \gets \mathit{var}$\;
+			$\mathit{var} \gets \KwTrue$\;
+			\KwRet $\mathit{temp}$\;
+		}
+	\end{algorithm}
+\end{algoritmo}
+Posso sfruttare questa funzione per ottenere sincronizzazione fra processi:
+\begin{algoritmo}{Sincronizzazione con test and set}
+	\begin{algorithm}[H]
+		$\Bool~\mathit{lock}$ \Comment*[r]{globale, inizializzata a \KwFalse}
+		\While{\KwTrue}{
+			\While{\TestAndSet{$\mathit{lock}$}}{ \;}
+			\Comment{sezione critica}
+			$\mathit{lock} \gets \KwFalse$\;
+		}
+	\end{algorithm}
+\end{algoritmo}
+Problema: non viene rispettato in criterio di \textit{attesa limitata}. Un processo potrebbe continuare a rubare il lock agli altri (\textit{starvation}). Una varsione che rispetta l'attesa limitata è la seguente:
+\begin{algoritmo}{Sincronizzazione con test and set e attesa limitata}
+	\begin{algorithm}[H]
+		$\Bool~\mathit{waiting}[N]$ \Comment*[r]{tutti inizializzati a \KwFalse}
+		$\Bool~\mathit{lock}$ \Comment*[r]{inizializzata a \KwFalse}
+		\While{\KwTrue}{
+			$\mathit{waiting}[i] \gets \KwTrue$\;
+			$\Bool~\mathit{key} \gets \KwTrue$\;
+			\While{$\mathit{waiting}[i]$ \And\ $\mathit{key}$}{
+				$\mathit{key} \gets \TestAndSet(\mathit{lock})$\;
+			}
+			$\mathit{waiting}[i] \gets \KwFalse$\;
+			\Comment{sezione critica}
+			$\mathit{j} \gets (i+1)\ \bmod\ N$\;
+			\While{$j \neq i$ \And\ $\KwNot\; \mathit{waiting}[j]$}{
+				$\mathit{j} \gets (j+1)\ \bmod\ N$\;
+			}
+			\eIf{$j = i$}{
+				$\mathit{lock} \gets \KwFalse$\;
+			}{
+				$\mathit{waiting}[j] \gets \KwFalse$\;
+			}
+			\Comment{sezione non critica}
+		}
+	\end{algorithm}
+\end{algoritmo}
+L'idea è che nella sezione di entrata viene eseguito quanto segue:
+\begin{itemize}
+	\item Aspetto fino a quanto
+	      \begin{itemize}
+		      \item \verb|waiting[i] == false|: il processo $ i $ è stato eletto da un'altro per poter accedere
+		      \item \verb|lock == false|: il processo $ i $ è stato il primo ad accedere a lock in un momento in cui questo non è bloccato (questo è corretto in virtù dell'atomicità)
+	      \end{itemize}
+	\item Appena superata questa atteso, avverto che il processo $ i $ sta per entrare nella sezione critica con \verb|waiting[i] = false|
+\end{itemize}
+Nella sezione di uscita, devo eleggere un processo che può entrare nella sezione critica:
+\begin{itemize}
+	\item Scorro tutti i processi fino a quando ne trovo uno che sta aspettando di entrare nella sezione critica \verb|waiting[j]=true|
+	\item L'ultimo processo che verrà testato sarà il corrente (\verb|i|)
+	      \begin{itemize}
+		      \item Se il processo eletto è diverso dal corrente $ i \neq j $, allora lo eleggo per entrare nella sezione critica \verb|waiting[j]=false|
+		      \item Se il processo eletto è il corrente $ i = j $, allora mi auto eleggo per entrare nella sezione critica resettando il lock \verb|lock=false|
+	      \end{itemize}
+\end{itemize}
+
+\subsection{Sicnronizzazione hardware swap}
+In hardware possono essere implementate istruzioni atomiche per raggiungere la sincronizzazione. La funzione \verb|swap|, di fatto scambia due variabili atomicamente, come segue:
+\begin{algoritmo}{Swap}
+	\begin{algorithm}[H]
+		\SetKwFunction{Swap}{Swap}
+		\Fn{\Swap{$\Bool\;\& a,~\Bool\;\&\mathit{b}$}}{
+			$\Bool~\mathit{temp}$\;
+			$\mathit{temp} \gets \mathit{a}$\;
+			$\mathit{a} \gets \mathit{b}$\;
+			$\mathit{b} \gets \mathit{temp}$\;
+		}
+	\end{algorithm}
+\end{algoritmo}
+Posso sfruttare questa funzione per ottenere sincronizzazione fra processi:
+\begin{algoritmo}{Sincronizzazione con swap}
+	\begin{algorithm}[H]
+		$\Bool~\mathit{lock}$ \Comment*[r]{globale, inizializzata a FALSE}
+		\While{\KwTrue}{
+			$\Bool~\mathit{dummy} \gets \KwTrue$ \Comment*[r]{locale al processo}
+			\Repeat{$\mathit{dummy} == \KwTrue$ }
+			{ \Swap{$\mathit{dummy}$, $\mathit{lock}$}\; }
+
+			\Comment{sezione critica}
+			$\mathit{lock} \gets \KwFalse$\;
+		}
+	\end{algorithm}
+\end{algoritmo}
+Problema: non viene rispettato in criterio di \textit{attesa limitata}
+
+\subsection{Semafori}
+Partiamo dall'implementazione di un semaforo binario. Di fatto ho che:
+\begin{itemize}
+	\item \verb|V(b)| segnala che il semaforo binario \verb|b| è libero
+	\item \verb|P(b)| mette il processso in attesa finché il semaforo binario \verb|b| non è libero, per poi bloccarlo
+\end{itemize}
+
+\begin{algoritmo}{Primitive semafori binari}
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{P}{P}
+			\Fn{\P{$\Bool\;\&\mathit{s}$}}{
+				$\Bool~\mathit{key} \gets \KwFalse$\;
+				\Repeat{
+					$\mathit{key} == \KwFalse$
+				}{\Swap{$\mathit{s}$, $\mathit{key}$}}
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{V}{V}
+			\Fn{\V{$\Bool\;\&\mathit{s}$}}{
+				$\mathit{s} \gets \KwTrue$\;
+			}
+		\end{algorithm}
+
+	\end{minipage}
+\end{algoritmo}
+I semafori interi possono essere implementati tramite i semafori binari come segue:
+\begin{algoritmo}{Semaforo intero}
+
+	\begin{algorithm}[H]
+		$\Bool~\mathit{mutex}$ \Comment*[r]{Semaforo binario, init.\ TRUE}
+		$\Bool~\mathit{delay}$ \Comment*[r]{Semaforo binario, init.\ FALSE}
+	\end{algorithm}
+
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{V}{V}
+			\SetKwFunction{Pint}{P\_int}
+			\SetKwFunction{P}{P}
+			\SetKwFunction{myalg}{P}
+			\Fn{\Pint{$\Int\;\&s$}}{
+				\P{mutex}\;
+				$s \gets s - 1$\;
+				\If{$s < 0$}{
+					\V{mutex}\;
+					\P{delay}\;
+				}
+				\Else{
+					\V{mutex}\;
+				}
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{V}{V}
+			\SetKwFunction{Vint}{V\_int}
+			\SetKwFunction{P}{P}
+			\SetKwFunction{myalg}{P}
+			\Fn{\Vint{$\Int\;\&s$}}{
+				\P{mutex}\;
+				$s \gets s + 1$\;
+				\If{$s \leq 0$}{
+					\V{delay}\;
+				}
+				\V{mutex}\;
+			}
+		\end{algorithm}
+	\end{minipage}
+
+\end{algoritmo}
+Supponendo di voler risparmiare le attese attive, possiamo implementare i semafori interi senza \textit{busy waiting}. Innanzitutto creiamo una \verb|struct| semaforo che contiene un valore, che ha lo stesso compito del semaforo con busy waiting e una lista di \textit{process controll bloc} \verb|list|, il cui comp
+\begin{algoritmo}{Semaforo intero senza busy waiting}
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{P}{P}
+			\SetKwData{Sem}{Sem}
+			\SetKwFunction{Pint}{P\_int}
+			\SetKwFunction{Sleep}{sleep}
+			\Fn{\Pint{$\Sem\;\&s$}}{
+				\P{mutex}\;
+				$s.\mathit{value} \gets s.\mathit{value} - 1$\;
+				\If{$s.\mathit{value} < 0$}{
+					append(process $I$, $s.\mathit{List}$)\;
+					\Sleep{} \& \V{mutex}\;
+				}
+				\Else{
+					\V{mutex}\;
+				}
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\DontPrintSemicolon
+			\SetKwFunction{V}{V}
+			\SetKwData{Sem}{Sem}
+			\SetKwFunction{Wakeup}{wakeup}
+			\SetKwFunction{Vint}{V\_int}
+			\Fn{\Vint{$\Sem\;\&s$}}{
+				\P{mutex}\;
+				$s.\mathit{value} \gets s.\mathit{value} + 1$\;
+				\If{$s.\mathit{value} \leq 0$}{
+					PCB $*p \gets remove(s.\mathit{List})$\;
+					\Wakeup($p$) \& \V{mutex}\;
+				}
+				\Else{
+					\V{mutex}\;
+				}
+			}
+		\end{algorithm}
+	\end{minipage}
+\end{algoritmo}
+In questa implementazione le funzioni \verb|P| possono utilizzare come no il \textit{busy waiting}. Anche nel caso in cui lo usino sarebbe comunque efficiente, in quanto le operazioni fatte durante il lock sono estremamente veloci, e non sprecherei molti cicli di cpu sugli alstri processi ad aspettare che queste operazioni terminino
+\vskip3mm
+La lista dei processi è FIFO, così viene garantita attesa limitata
+\subsection{Pattern tipici di sincronizzazione}
+\subsubsection{Producer consumer pattern}
+Supponiamo di avere un buffer di dimension $ N $, in cui un produttores scrive dati e un consumatore li legge. Per gestire la sincronizzazione tra i due processi, posso usare i semafori come segue:
+\begin{itemize}
+	\item \verb|mutex|: \textit{binario}, gestisce accesso a sezione critica (buffer)
+	\item \verb|full|: \textit{intero}, inizializzato a $ N $, blocca il processo producer se il buffer è pieno
+	\item \verb|empty|: \textit{intero}, inizializzato a $ 0 $, blocca il consumer se il buffer è vuoto
+\end{itemize}
+\begin{algoritmo}{Producer consumer pattern}
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{Producer}
+			\While{\KwTrue}{
+				\Comment{produce item}
+				\P{full}\;
+				\P{mutex}\;
+				\Comment{deposit item}
+				\V{mutex}\;
+				\V{empty}\;
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\Comment{Consumer}
+			\While{\KwTrue}{
+				\P{empty}\;
+				\P{mutex}\;
+				\Comment{remove item}
+				\V{mutex}\;
+				\V{full}\;
+				\Comment{consume item}
+			}
+		\end{algorithm}
+	\end{minipage}
+\end{algoritmo}
+\subsubsection{Algoritmo degli $ n $ dining philosophers}
+Ci sono $ n $ filosofi disposti in cerchio in un tavolo. Ogni filosofo alterna due fasi:
+\begin{itemize}
+	\item \textit{Thinking} il filosofo pensa
+	\item \textit{Eating} il filosofo prende le bacchette alla propria destra e sinistra e mangia
+\end{itemize}
+Ci sono solo $ n $ bacchette e il filofo $ i $ può mangiare se e solo se entrambe le bacchette $ i $ e $ (i+1) \bmod n $ sono libere.
+\vskip3mm
+Il problema è così risolto:
+\begin{itemize}
+	\item Ogni filoso può essere in 3 stati diversi: \textit{thinking}, \textit{hungry}, \textit{eating}
+	\item Si utilizza un vettore di stati (\verb|stato|) di dimensione $ n $, per salvare gli stati di ciascun filosofo
+	\item Si utilizzano $ n $ semafori binari \verb|f[i]| per ogni filosofo $ i $, inizializzati a 0, che indicano se il filosofo può mangiare
+	\item Si utilizza un \textit{mutex} per l'accesso ai due array appena citati
+\end{itemize}
+\begin{algoritmo}{$ n $ dining philosophers}
+	\begin{algorithm}[H]
+		\SetKwFunction{Philosopher}{Philosopher}
+		\SetKwFunction{Think}{think}
+		\SetKwFunction{Eat}{eat}
+		\SetKwFunction{Take}{take\_fork}
+		\SetKwFunction{Drop}{drop\_fork}
+		\SetKwFunction{Test}{test}
+		\Fn{\Philosopher{$i$}}{
+			\While{\KwTrue}{
+				\Think{}\;
+				\Take{$i$}\;
+				\Eat{}\;
+				\Drop{$i$}\;
+			}
+		}
+	\end{algorithm}
+	dove le funzioni \verb|take_fork| e \verb|drop_fork| sono così definite:
+	\vskip0mm
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{TakeFork}{Take\_fork}
+			\SetKwData{Hungry}{HUNGRY}
+			\Fn{\TakeFork{$i$}}{
+				\P{mutex}\;
+				$\mathit{stato}[i] \gets \Hungry$\;
+				\Test($i$)\;
+				\V{mutex}\;
+				$\P{f[i]}$\;
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{DropFork}{Drop\_fork}
+			\SetKwData{Thinking}{THINKING}
+			\Fn{\DropFork{$i$}}{
+				$\P{mutex}$\;
+				$\mathit{stato}[i] \gets \Thinking$\;
+				\Test(($i$-1)$~\bmod~N$)\;
+				\Test(($i$+1)$~\bmod~N$)\;
+				\V{mutex}\;
+			}
+		\end{algorithm}
+	\end{minipage}
+	mentre la funzione di \verb|test| è data da:
+	\vskip3mm
+	\begin{algorithm}[H]
+		\SetKwFunction{Test}{test}
+		\SetKwData{Eating}{EATING}
+		\SetKwData{Hungry}{HUNGRY}
+		\Fn{\Test{$i$}}{
+			\If{$stato[i] = \Hungry\ \And $ \\
+				$stato[i-1] \neq \Eating\ \And $ \\
+				$stato[i+1] \neq \Eating $}{
+				stato[$i$] $\gets$ \Eating\;
+				\V{f[$i$]}\;
+			}
+		}
+	\end{algorithm}
+
+\end{algoritmo}
+\subsubsection{Sleeping barber}
+Un negozio ha una sala d’attesa con $ N $ sedie, ed una stanza con la sedia del barbiere
+\begin{itemize}
+	\item In assenza di clienti, il barbiere si addormenta
+	\item Quando entra un cliente
+	      \begin{itemize}
+		      \item Se le sedie sono occupate, il cliente se ne va
+		      \item Se il barbiere è occupato il cliente si siede
+		      \item Se il barbiere è addormentato, il cliente lo sveglia
+	      \end{itemize}
+\end{itemize}
+
+\begin{algoritmo}{Sleeping barber}
+	L'algoritmo dello \textit{sleeping barber}, considerando un massimo di $ N $ sedie di attesa, utilizza i seguenti semafori e variabili condivise:
+	\vskip3mm
+	\begin{algorithm}[H]
+		\SetKwData{SemInt}{SemInt}
+		\SetKwData{BinSem}{BinSem}
+		$\SemInt~\mathit{customers} = 0$  \Comment*[r]{clienti in attesa}
+		$\BinSem~\mathit{barbers} = 0$  \Comment*[r]{segnala quando è per taglio)}
+		$\BinSem~\mathit{mutex} = 1$  \Comment*[r]{mutua esclusione su variabili condivise}
+		$\Int~\mathit{waiting} = 0$  \Comment*[r]{numero di clienti in sala d'attesa}
+	\end{algorithm}
+
+	\vspace{2mm}
+
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{Barber}{Barber}
+			\Fn{\Barber{}}{
+				\While{\KwTrue}{
+					\P{customers}\;
+					\P{mutex}\;
+					$\mathit{waiting} \gets \mathit{waiting} - 1$\;
+					\V{barbers}\;
+					\V{mutex}\;
+					\Comment{cut hair}
+				}
+			}
+		\end{algorithm}
+	\end{minipage}
+	%
+	\begin{minipage}[t]{0.48\textwidth}
+		\begin{algorithm}[H]
+			\SetKwFunction{Customer}{Customer}
+			\Fn{\Customer{$i$}}{
+				\P{mutex}\;
+				\If{$\mathit{waiting} < N$}{
+					$\mathit{waiting} \gets \mathit{waiting} + 1$\;
+					\V{customers}\;
+					\V{mutex}\;
+					\P{barbers}\;
+					\Comment{get haircut}
+				}
+				\Else{
+					\V{mutex}\;
+				}
+			}
+		\end{algorithm}
+	\end{minipage}
+
+
+\end{algoritmo}
 % \section{Sincronizzazione}
 
 % \lstset{language=c}
@@ -165,8 +969,978 @@ WEXITSTATUS, WIFCONTINUED, WIFEXITED, WIFSIGNALED, WIFSTOPPED, WSTOPSIG, WTERMSI
 
 
 
+\section{Deadlock}
+Un deadloack può avvenire se ci sono queste 4 condizioni, necessarie ma non sufficienti:
+\begin{enumerate}
+	\item \textit{Mutua esclusione}: almeno una risorsa deve essere non condivisibile
+	\item \textit{Hold and Wait}: deve esistere un processo che detiene una risorsa e che attende di acquisirne un’altra, detenuta da un altro
+	\item \textit{No preemption}: le risorse non possono essere rilasciate se non “volontariamente” dal processo che le usa
+	\item \textit{Attesa circolare}: deve esistere un insieme di processi che attendono ciclicamente il liberarsi di una risorsa
+\end{enumerate}\label{cond-deadlock}
+
+Per evitare deadlock ci sono principalemente queste strategie:
+\begin{itemize}
+	\item \textit{Prevenzione statica} [\cref{sec:prevenzione statica}]: evitare che si possa verificare una delle quattro condizioni in \cref{cond-deadlock}
+	\item \textit{Prevenzione dinamica} [\cref{sec:prevenzione dinamica}] (avoidance) basata su allocazione delle risorse: mai usata poiché richiede conoscenza troppo approfondita delle richieste di risorse
+	\item \textit{Rilevamento (detection) e ripristino (recovery)} [\cref{sec:rilevamento e ripristino}]: permettere che si verifichino deadlock e prevedere metodi per riportare il sistema al funzionamento normale
+	\item \textit{Algoritmo dello struzzo}: non fare nulla, i deadlock sono rari e gestirli costa troppo
+\end{itemize}
+
+\begin{definizione}{Rag}
+	Il rag è un grafo orientato che rappresenta l'allocazione delle risorse nel sistema. Esso è composto da:
+	\begin{itemize}
+		\item Quadrati: rappresentano le risorse
+		\item Puntini dentro i quadrati: rappresentano le istanze delle risorse
+		\item Crechi: processi
+	\end{itemize}
+	le frecce rappresentano:
+	\begin{itemize}
+		\item $ P_i \rightarrow R_i $: il processo $ P_i $ sta richiedendo la risorsa $ R_i $
+		\item $ R_i \rightarrow P_1 $: la risorsa $ R_i $ è posseduta dal processo $ P_i $
+	\end{itemize}
+\end{definizione}
+
+\begin{definizione}{Stato safe/unsafe}
+	\begin{itemize}
+		\item Una sequenza di processi $(P_1, \ldots, P_N)$ è \textit{safe} se, per ogni $P_i$, le risorse che $P_i$ può richiedere possono essere esaudite usando:
+		      \begin{itemize}
+			      \item le risorse disponibili
+			      \item quelle detenute da $P_j$, $j < i$ (attendendo che $P_j$ termini)
+		      \end{itemize}
+		\item Se non esiste tale sequenza, siamo in uno stato \textit{unsafe}
+		      \begin{itemize}
+			      \item Non tutti gli stati \textit{unsafe} sono stati di deadlock, ma da stato \textit{unsafe} posso andare in deadlock
+		      \end{itemize}
+	\end{itemize}
+\end{definizione}
+\subsection{Prevenzione statica}\label{sec:prevenzione statica}
+Vediamo quali delle 4 condizioni possono essere eliminate per evitare i deadlocks:
+\vskip3mm
+\sfblue{Mutua esclusione}: almeno una risorsa deve essere non condivisibile
+\vskip3mm
+Su questo non si può far niente, la mutua esclusione è una condizione necessaria per l'uso di risorse non condivisibili
+
+\vskip3mm
+\sfblue{Hold and Wait}: deve esistere un processo che detiene una risorsa e che attende di acquisirne un’altra, detenuta da un altro
+\vskip3mm
+
+\begin{itemize}
+	\item Soluzioni
+	      \begin{itemize}
+		      \item  Far sì che un processo debba ottenere TUTTE le risorse di cui ha bisogno all’inizio (in un solo colpo).
+		      \item  Consentire a un processo di ottenere una nuova risorsa solo se non sta già mantenendo nessun’altra risorsa.
+	      \end{itemize}
+	\item Problemi
+	      \begin{itemize}
+		      \item Basso utilizzo delle risorse
+		      \item Possibilità di \textit{starvation} (processi che richiedono molte risorse molto “popolari” potrebbero restare in attesa indefinita)
+		      \item Bisogna conoscere a priori il numero di risorse richieste da ogni processo?
+	      \end{itemize}
+\end{itemize}
+
+\vskip3mm
+\sfblue{No preemption}: le risorse non possono essere rilasciate se non “volontariamente” dal processo che le usa
+\vskip3mm
+\begin{itemize}
+	\item Soluzioni
+	      \begin{itemize}
+		      \item Un processo che richiede una risorsa non disponibile deve cedere tutte le altre risorse che detiene
+		      \item In alternativa, può cedere risorse che detiene su richiesta di un altro processo
+	      \end{itemize}
+	\item Problemi
+	      \begin{itemize}
+		      \item Fattibile solo per risorse il cui stato può essere facilmente "ristabilito" (CPU, registri, semafori, file)
+		      \item Non per stampanti, nastri, …
+	      \end{itemize}
+\end{itemize}
+
+\vskip3mm
+\sfblue{Attesa circolare}: deve esistere un insieme di processi che attendono ciclicamente il liberarsi di una risorsa
+\vskip3mm
+
+\begin{itemize}
+	\item Assegnare una priorità (ordinamento globale) ad ogni risorsa:
+	      \begin{itemize}
+		      \item $F: R \rightarrow \mathbb{N}$
+		      \item $F(R_0) < F(R_1) < \ldots < F(R_n)$
+	      \end{itemize}
+	\item Un processo può richiedere risorse solo in ordine crescente di priorità.
+	\item Quindi l'attesa circolare diventa impossibile poiché:
+	      \begin{itemize}
+		      \item Se $P_0 \rightarrow R_0 \rightarrow P_1 \rightarrow \ldots \rightarrow R_n \rightarrow P_0$
+		      \item Allora $F(R_0) < F(R_1) < \ldots < F(R_n) < F(R_0)$ \textit{Impossibile!}
+	      \end{itemize}
+	\item La priorità deve seguire il normale ordine di richiesta (esempio: disco prima di stampante).
+\end{itemize}
 
 
+
+\subsection{Prevenzione dinamica}\label{sec:prevenzione dinamica}
+Gli algoritmi di prevenzione dinamica si basano sulla seguente idea:
+\begin{itemize}
+	\item All’inizio il sistema è in uno stato safe
+	\item Ogni volta che $ P $ richiede $ R $, $ R $ viene assegnata a $ P $ sse si rimane in uno stato safe
+\end{itemize}
+
+\subsubsection{Algoritmo con RAG}
+\begin{itemize}
+	\item Funziona solo se ho un’istanza per ogni risorsa
+	\item Il \textit{RAG} viene esteso con archi di rivendicazione:
+	      \begin{itemize}
+		      \item $ P_i \rightarrow R_j $ se $ P_i $ può richiedere $ R_j $ in futuro
+		      \item Indicati con freccia tratteggiata
+	      \end{itemize}
+	\item All’inizio, ogni processo deve dire quali risorse vorrebbe usare durante la sua esecuzione
+	\item Una richiesta viene soddisfatta \textit{se e solo se} l’allocazione della risorsa non crea un ciclo nel \textit{RAG}
+	\item Serve un algoritmo per la rilevazione cicli: complessità $ O\left(n^2 \right) $ (dove $ n $ = numero di processi)
+\end{itemize}
+
+\subsubsection{Algoritmo del banchiere}
+I processi sono visti come dei \textit{clienti} che possono richiedere \textit{credito} presso la \textit{banca} (fino ad un certo limite individuale) e le risorse allocabili sono viste come il denaro. È chiaro che la banca, non può permettere a tutti i clienti di raggiungere il loro limite di credito contemporaneamente, poiché in tal caso la banca fallirebbe (e il sistema non potrebbe allocare risorse a sufficienza, causando un deadlock).
+
+\begin{itemize}
+	\item Ogni processo dichiara la sua massima richiesta
+	\item Ogni volta che un processo richiede una risorsa, si determina se soddisfarla ci lascia in uno stato safe
+	\item Costituito da:
+	      \begin{itemize}
+		      \item Algoritmo di allocazione
+		      \item Algoritmo di verifica dello stato
+	      \end{itemize}
+\end{itemize}
+\sfblue{Algoritmo di allocazione}
+\vskip3mm
+Strutture dati per $n$ processi e $m$ risorse
+
+\begin{verbatim}
+  int available[m];   // n° tot di istanze di R_i disponibili
+  int need[n][m];     // risorse mancanti che i processi necessitano
+  int max[n][m];      // risorse totali che i processi necessitano
+  int alloc[n][m];    // risorse allocatee ai processi
+\end{verbatim}
+quindi ne segue che:
+\[
+	need[i][j] = max[i][j] - alloc[i][j]
+\]
+
+% \begin{tikzpicture}[
+% 	process/.style={circle, draw, minimum size=1cm, font=\large},
+% 	resource/.style={rectangle, draw, minimum width=1.5cm, minimum height=1cm},
+% 	dot/.style={circle, draw, minimum size=0.25cm, inner sep=0pt},
+% 	arrow/.style={-{Stealth[length=3mm]}, thick},
+% 	timeline/.style={-{Stealth[length=2mm]}, thick}
+% 	]
+%
+% 	% ============ State 1: Initial ============
+% 	\begin{scope}[shift={(0,0)}]
+% 		% Process P1
+% 		\node[process] (P1) at (0, 3) {$P_1$};
+% 		% Resource R1
+% 		\node[resource] (R1) at (0, 1) {};
+% 		\node[dot] at (-0.4, 1.2) {};
+% 		\node[dot] at (0.4, 1.2) {};
+% 		\node[dot] at (0, 0.7) {};
+% 		\node[right=0.1cm of R1] {$R_1$};
+% 		% Process P2
+% 		\node[process] (P2) at (0, -1) {$P_2$};
+% 		% Arrow from R1 to P2
+% 		\draw[arrow] (0, 0.5) -- (P2);
+% 	\end{scope}
+%
+% 	% ============ State 2: Request ============
+% 	\begin{scope}[shift={(4,0)}]
+% 		% Process P1
+% 		\node[process] (P1b) at (0, 3) {$P_1$};
+% 		% Resource R1
+% 		\node[resource] (R1b) at (0, 1) {};
+% 		\node[dot] at (-0.4, 1.2) {};
+% 		\node[dot] at (0.4, 1.2) {};
+% 		\node[dot] at (0, 0.7) {};
+% 		\node[right=0.1cm of R1b] {$R_1$};
+% 		% Process P2
+% 		\node[process] (P2b) at (0, -1) {$P_2$};
+% 		% Arrow from P1 to R1 (request)
+% 		\draw[arrow] (P1b) -- (0, 1.5);
+% 		% Arrow from R1 to P2
+% 		\draw[arrow] (0, 0.5) -- (P2b);
+% 	\end{scope}
+%
+% 	% ============ State 3: Acquisition ============
+% 	\begin{scope}[shift={(8,0)}]
+% 		% Process P1
+% 		\node[process] (P1c) at (0, 3) {$P_1$};
+% 		% Resource R1
+% 		\node[resource] (R1c) at (0, 1) {};
+% 		\node[dot] at (-0.4, 1.2) {};
+% 		\node[dot] at (0.4, 1.2) {};
+% 		\node[dot] at (0, 0.7) {};
+% 		\node[right=0.1cm of R1c] {$R_1$};
+% 		% Process P2
+% 		\node[process] (P2c) at (0, -1) {$P_2$};
+% 		% Arrows from R1 to P1 (acquisition - two instances)
+% 		\draw[arrow] (-0.4, 1.5) -- (-0.2, 2.5);
+% 		\draw[arrow] (0.4, 1.5) -- (0.2, 2.5);
+% 		% Arrow from R1 to P2
+% 		\draw[arrow] (0, 0.5) -- (P2c);
+% 	\end{scope}
+%
+% 	% ============ State 4: Release ============
+% 	\begin{scope}[shift={(12,0)}]
+% 		% Process P1
+% 		\node[process] (P1d) at (0, 3) {$P_1$};
+% 		% Resource R1
+% 		\node[resource] (R1d) at (0, 1) {};
+% 		\node[dot] at (-0.4, 1.2) {};
+% 		\node[dot] at (0.4, 1.2) {};
+% 		\node[dot] at (0, 0.7) {};
+% 		\node[right=0.1cm of R1d] {$R_1$};
+% 		% Process P2
+% 		\node[process] (P2d) at (0, -1) {$P_2$};
+% 		% Arrow from R1 to P1 (one instance)
+% 		\draw[arrow] (0.2, 1.5) -- (0.1, 2.5);
+% 		% Arrow from R1 to P2
+% 		\draw[arrow] (0, 0.5) -- (P2d);
+% 	\end{scope}
+%
+% 	% ============ Timeline arrows and labels ============
+% 	\draw[timeline] (1.5, -2.5) -- (3, -2.5);
+% 	\node at (2.25, -3) {Request};
+%
+% 	\draw[timeline] (5.5, -2.5) -- (7, -2.5);
+% 	\node at (6.25, -3) {Acquisition};
+%
+% 	\draw[timeline] (9.5, -2.5) -- (11, -2.5);
+% 	\node at (10.25, -3) {Release};
+%
+% \end{tikzpicture}
+
+\begin{algoritmo}{Algoritmo di allocazione del banchiere}
+	\begin{algorithm}[H]
+		\SetKwFunction{Request}{request\_resources}
+		\SetKwFunction{Statesafe}{state\_safe}
+		\SetKwFunction{Wait}{wait}
+		\SetKwFunction{Error}{error}
+		\Fn{\Void \Request{$\Int\ i$,  $\Int\ \mathit{req\_vec}[]$ }}{
+			\If{$ \exists j \text{ t.c. } \mathit{req\_vec}[j] > \mathit{need}[i][j]$}{
+				\Error{}\;
+			}
+			\If{$\exists j \text{ t.c. } \mathit{req\_vec}[j] > \mathit{available}[j]$}{
+				\Wait{}\;
+			}
+			\ForEach{$ j $}{
+				$\mathit{available}[j] = \mathit{available}[j] - \mathit{req\_vec}[j]$\;
+				$\mathit{alloc}[i][j] = \mathit{alloc}[i][j] + \mathit{req\_vec}[j]$\;
+				$\mathit{need}[i][j] = \mathit{need}[i][j] - \mathit{req\_vec}[j]$\;
+			}
+			\If{\KwNot \Statesafe{}}{
+				\ForEach{$ j $}{
+					$\mathit{available}[j] = \mathit{available}[j] + \mathit{req\_vec}[j]$\;
+					$\mathit{alloc}[i][j] = \mathit{alloc}[i][j] - \mathit{req\_vec}[j]$\;
+					$\mathit{need}[i][j] = \mathit{need}[i][j] + \mathit{req\_vec}[j]$\;
+				}
+				\Wait{}\;
+			}
+		}
+	\end{algorithm}
+\end{algoritmo}
+\begin{algoritmo}{Algoritmo check safe banchiere}
+	\begin{algorithm}[H]
+		\SetKwFunction{Statesafe}{state\_safe}
+
+		\Fn{\Bool \Statesafe{}}{
+			$\mathit{work}[n] \gets \mathit{available}$\;
+			$\mathit{finish}[n] \gets \left(\KwFalse, \ldots \KwFalse \right) $
+
+			\While{$ finish \neq \left(\KwTrue, \ldots , \KwTrue\right) $}{
+				$ \Int\ i = 0 $\;
+				\While{$ i < n $ \And $ ( \mathit{finish}\left[i\right] == \KwTrue$ \Or $\exists j \text{ t.c. } \mathit{need}[i][j] \ge \mathit{work}[j] $}{
+					\Comment{Avanzo fino a quando trovo un processo non ha terminato e può terminare con le risorse correnti}
+				}
+				\vskip3mm
+				\If{i == n}{
+					\Return{$\KwFalse$}\;
+				}
+				\Else{
+					\ForEach{$j$}{
+						$\mathit{work}[j] \gets \mathit{work}[j] + \mathit{alloc}[i][j]$\;
+					}
+					$\mathit{finish}[i] \gets \KwTrue$\;
+				}
+
+			}
+		}
+	\end{algorithm}
+\end{algoritmo}\label{alg:banchiere}
+Di fatto partiamo da uno stato safe e, ad ogni richeista, modifichiamo le risorse disponibili e le richieste del processo richiedente e si verifica nuovamente se siamo in uno stato \textit{safe}. Se si procediamo con l'allocazione, altrimenti no
+
+\subsection{Rilevamento e ripristino}\label{sec:rilevamento e ripristino}
+Abbiamo due tipi di rilevamento:
+\begin{itemize}
+	\item \textit{Rilevamento basato su RAG}: utile solo se si ha una risorsa per tipo. Si definisce un \textit{grafo di attesa}, in cui di fatto di eliminano le risorse. Se questo grafo contiene un ciclo, c'è un deadlock
+
+	\item \textit{Rilevamento simil banchiere}: se ci sono multiple istanze di una risorsa si utilizza un algoritmo simile a quello del banchiere. In realtà l'algoritmo è del tutto equivalente a quello descritto in \cref{alg:banchiere}. L'unica differenza è che l'algoritmo del banchiere lavora sul \textit{massimo} numero di risorse che può chiedere ogni processo, mentre la detection sul numero di risorse \textit{effettivamente richieste}
+\end{itemize}
+
+\begin{figure}[htbp]
+	\centering
+	\begin{subfigure}[t]{0.48\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.7]
+			% R nodes (rectangles)
+			\node (R1)[draw] at (1,4) {$R_1$};
+			\node (R2)[draw] at (1,1) {$R_2$};
+			\node (R3)[draw] at (4,4) {$R_3$};
+			\node (R4)[draw] at (7,4) {$R_4$};
+			\node (R5)[draw] at (7,1) {$R_5$};
+
+			% P nodes (circles)
+			\node (P1)[draw, circle] at (1,2.5) {$P_1$};
+			\node (P2)[draw, circle] at (4,2.5) {$P_2$};
+			\node (P3)[draw, circle] at (7,2.5) {$P_3$};
+			\node (P4)[draw, circle] at (4,1) {$P_4$};
+			\node (P5)[draw, circle] at (4,5.5) {$P_5$};
+
+			% Arrows
+			\draw[-latex] (P1) -- (R1);
+			\draw[-latex] (R1) -- (P2);
+			\draw[-latex] (P1) -- (R2);
+			\draw[-latex] (R2) -- (P4);
+			\draw[-latex] (P2) -- (R3);
+			\draw[-latex] (R3) -- (P5);
+			\draw[-latex] (R4) -- (P2);
+			\draw[-latex] (R4) -- (P3);
+			\draw[-latex] (P3) -- (R5);
+			\draw[-latex] (P2) -- (R5);
+			\draw[-latex] (P4) -- (R5);
+		\end{tikzpicture}
+		\caption{Resource allocation graph}
+		\label{fig:resource-allocation}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[t]{0.48\textwidth}
+		\centering
+		\begin{tikzpicture}[scale=0.7]
+			% P nodes (all circles)
+			\node (P1)[draw, circle] at (0,2) {$P_1$};
+			\node (P2)[draw, circle] at (3,2) {$P_2$};
+			\node (P3)[draw, circle] at (6,2) {$P_3$};
+			\node (P4)[draw, circle] at (3,0) {$P_4$};
+			\node (P5)[draw, circle] at (3,4) {$P_5$};
+
+			% Arrows
+			\draw[-latex] (P1) -- (P2);
+			\draw[-latex] (P2) -- (P3);
+			\draw[-latex] (P2) -- (P5);
+			\draw[-latex] (P2) -- (P4);
+			\draw[-latex] (P3) -- (P4);
+			\draw[-latex] (P4) -- (P1);
+		\end{tikzpicture}
+		\caption{Wait-for graph}
+		\label{fig:wait-for}
+	\end{subfigure}
+	\caption{Deadlock detection graphs}
+	\label{fig:deadlock-graphs}
+\end{figure}
+\sfblue{Ripristino}
+L'algoritmo di \textit{rilevamento viene chiamato}
+\begin{itemize}
+	\item Dopo ogni richiesta
+	\item Ogni $ N $ secondi
+	\item Quando utilizzo della CPU scende sotto una soglia $ T $
+\end{itemize}
+Per restaurare il sistema dallo stato di deadlock si possono usare due metodi:
+\begin{itemize}
+	\item Uccisione processi coinvolti: costoso, ogni processo perde il lavoro svolto. spesso eseguito in ordine di priorità
+	\item Prelazione delle risorse: si fa rollback a stato safe. Possibile starvation; si possono selezione i processi a cui prelazionare le risorse in base al numero di rollback per evitare starvation
+\end{itemize}
+
+\section{Memoria}
+\sfblue{Binding}: gli indirizzi di memoria possono essere associati da locazioni \textit{logiche} a locazioni \textit{fisiche} in tre momenti diversi. Questa operazione è detta \textit{binding}
+\begin{itemize}
+	\item Al tempo di compilazione (\textit{compile time})
+	      \begin{itemize}
+		      \item Se è noto a priori in quale parte della memoria risiederà il processo, è possibile generare codice assoluto
+		      \item Se la locazione di partenza cambia, necessario (ri)compilare
+	      \end{itemize}
+	\item Al tempo di caricamento (\textit{load time})
+	      \begin{itemize}
+		      \item Necessario generare codice rilocabile (riposizionabile)
+		      \item Indirizzi relativi (es. 128 byte dall’inizio del programma)
+		      \item Se cambia l’indirizzo di riferimento, devo (ri)caricare
+	      \end{itemize}
+	\item Al tempo di esecuzione (\textit{run time})
+	      \begin{itemize}
+		      \item Binding posticipato se il processo può essere spostato durante l’esecuzione in posizioni diverse della memoria
+		      \item Richiesto supporto hardware (per efficienza, detto \textit{MMU}, \textit{Memory Managment Unity})
+	      \end{itemize}
+\end{itemize}
+Il binding statico non è possibile in sistemi multiprogrammati.
+\sfblue{Linking}: processo che associa le librerie esterne al codice del programma. Può essere:
+\begin{itemize}
+	\item \textit{Statico}
+	      \begin{itemize}
+		      \item Tradizionale: tutti i riferimenti sono definiti prima dell’esecuzione
+		      \item L’immagine del processo contiene una copia delle librerie usate
+	      \end{itemize}
+	\item \textit{Dinamico}
+	      \begin{itemize}
+		      \item Link posticipato al tempo di esecuzione
+		      \item Il codice del programma non contiene il codice delle librerie ma solo un riferimento (stub) per poterle recuperare (es. Windows DLL)
+	      \end{itemize}
+\end{itemize}
+
+\subsection{Allocazione contigua}
+\begin{definizione}{Rilocazione}
+	La rilocazione è il processo di mappatura degli indirizzi logici in indirizzi fisici. In un sistema con allocazione contigua, la rilocazione viene effettuata aggiungendo un valore di \textit{base} all'indirizzo logico per ottenere l'indirizzo fisico corrispondente.
+\end{definizione}
+\subsubsection{Partizioni fisse}
+\begin{definizione}{Paritizizone}
+	La memoria è un insieme di partizioni di dimensioni predefinite (tipicamente diverse), ad esempio potrei dividerla in partizioni da:
+	\begin{center}
+		\verb|2 M|, \verb|4 M| \verb|6 M|, \verb|8 M|, \verb|12 M|, \verb|16 M|
+	\end{center}
+\end{definizione}
+I processi vengono assegnati uno per partizione, secondo diversi criteri:
+
+
+\vskip3mm
+\sfblue{Una coda per partizione}
+\begin{itemize}
+	\item Ogni partizione $P_k$ ha la sua coda di job in attesa.
+	\item \textit{Assegnazione}: ogni job viene inserito nella coda della partizione \emph{più piccola} in cui può entrare.
+	\item \textit{Limite}: partizioni vuote e inutilizzate mentre altre partizioni hanno code di attesa lunghe.
+\end{itemize}
+
+\sfblue{Coda unica}
+\begin{itemize}
+	\item Tutti i job in attesa vengono messi in un'unica coda.
+	\item Diverse politiche di assegnazione:
+	      \begin{itemize}
+		      \item FCFS: \emph{First Come First Served}. Assegna il primo job della coda alla prima partizione disponibile che può contenerlo.
+		      \item Scansione della coda (Best-fit-only): quando si libera una partizione, cerca in tutta la coda il job \emph{più vicino per dimensione} alla partizione disponibile.
+		      \item First-available-fit: assegna alla partizione il \emph{primo job nella coda} che ci sta.
+	      \end{itemize}
+	\item \textit{Vantaggi e svantaggi:}
+	      \begin{itemize}
+		      \item FCFS è semplice ma può portare a basso utilizzo di memoria.
+		      \item Best-fit-only migliora la distribuzione dello spazio ma è più complesso da gestire.
+		      \item First-available-fit è veloce ma può incrementare la frammentazione.
+	      \end{itemize}
+\end{itemize}
+
+Questo è un metodo di allocazione semplice ma con diversi limiti:
+\begin{itemize}
+	\item \textit{Vantaggi}: relativa semplicità
+	\item \textit{Svantaggi}: grado di multiprogrammazione limitato dal numero di partizioni e spreco di memoria per \textit{frammentazione}
+\end{itemize}
+La frammentazione può essere \textit{interna} (partizione non riempita del tutto) o \textit{estrena} (partizione lasciata completamente vuota perché troppo piccola per i processi in attesa).
+
+\subsubsection{Partizioni variabili}
+Anzichè avere partizioni di dimensioni fisse, si può decidere di allocare ad ogni processo esattamente lo spazio di cui ha bisogno. In questo modo si riduce la frammentazione interna
+\begin{itemize}
+	\item Il kernel tiene traccia dei \textit{buchi} e delle aree allocate tramite una lista:
+	\item Cerco un buco in questa lista secondo diversi criteri (Generalmente \textit{first fit è il migliore}):
+	      \begin{itemize}
+		      \item \textit{First-fit}: alloca la prima buca grande a sufficienza
+		      \item \textit{Best-fit}: alloca la più piccola buca grande a sufficienza: richiede la scansione della lista, minimo spreco
+		      \item \textit{Worst-fit}: alloca la buca più grande: richiede la scansione della lista, lascia la buca di dimensioni più grandi
+	      \end{itemize}
+\end{itemize}
+\begin{center}
+	\includegraphics[width=0.6\textwidth]{images/hole list.png}
+\end{center}
+
+\subsubsection{Buddy system}
+Oltre che compattare di tanto in tanto manualmente i blocchi di memoria, si può applicare un sistema detto \textit{buddy system} per allocare intelligentemente la memoria. L'algoritmo procede come segue:
+\begin{itemize}
+	\item I blocchi di memoria sono di dimensioni potenze di due (es. 32KB, 64KB, 128KB, ...), in generale:
+	      \[
+		      \text{Dimensione blocco} = 2^k \quad 2^{l} \le 2^{k} \le 2^{u}
+	      \]
+	\item Ogni volta che si vuole allocare una porzione di memoria si cerca il blocco $ b $ di dimensione più piccola che lo contenga
+	\item Se la dimensione di quanto voglio allocare è $ \le $ della dimensione del blocco $ b $, allora divido in 2 il blocco $ b $
+	\item Ripeto fino a quando è possibile
+\end{itemize}
+\begin{center}
+	\tiny
+	\begin{tikzpicture}[scale=0.7]
+
+		\node [anchor = east] at (-0.3,0.5) {\footnotesize $ 1 M $ block};
+		\draw (0,0)rectangle(16,1) node [pos=0.5]{$ 1 M $};
+		\def\vspacing{1.3}
+
+		\begin{scope}[shift={(0,-\vspacing * 1)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Request $ 100 K $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw (0,0)rectangle  (2,1)
+			rectangle(4,0) node [pos=0.5]{$ 128 K $}
+			rectangle(8,1) node [pos=0.5]{$ 256 K $}
+			rectangle(16,0) node [pos=0.5]{$ 512 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 2)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Request $ 240 K $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw [pattern = north east lines] (4,0)rectangle(8,1);
+			\node at (6,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(4,0) node [pos=0.5]{$ 128 K $}
+			rectangle(8,1) node [pos=0.5]{$ 256 K $}
+			rectangle(16,0) node [pos=0.5]{$ 512 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 3)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Request $ 64 K $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw [pattern = north east lines] (2,0)rectangle(3,1);
+			\node at (2.5,0.5) {\contour{white}{$ 64 K $}};
+			\draw [pattern = north east lines] (4,0)rectangle(8,1);
+			\node at (6,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(3,0) node [pos=0.5]{$ 64 K $}
+			rectangle(4,1) node [pos=0.5]{$ 64 K $}
+			rectangle(8,0) node [pos=0.5]{$ 256 K $}
+			rectangle(16,1) node [pos=0.5]{$ 512 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 4)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Request $ 256 K $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw [pattern = north east lines] (2,0)rectangle(3,1);
+			\node at (2.5,0.5) {\contour{white}{$ 64 K $}};
+			\draw [pattern = north east lines] (4,0)rectangle(8,1);
+			\node at (6,0.5) {\contour{white}{$ 256 K $}};
+			\draw [pattern = north east lines] (8,0)rectangle(12,1);
+			\node at (10,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(3,0) node [pos=0.5]{$ 64 K $}
+			rectangle(4,1) node [pos=0.5]{$ 64 K $}
+			rectangle(8,0) node [pos=0.5]{$ 256 K $}
+			rectangle(12,1) node [pos=0.5]{$ 256 K $}
+			rectangle(16,0) node [pos=0.5]{$ 256 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 5)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Release $ B $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw [pattern = north east lines] (2,0)rectangle(3,1);
+			\node at (2.5,0.5) {\contour{white}{$ 64 K $}};
+			\draw [pattern = north east lines] (8,0)rectangle(12,1);
+			\node at (10,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(3,0) node [pos=0.5]{$ 64 K $}
+			rectangle(4,1) node [pos=0.5]{$ 64 K $}
+			rectangle(8,0) node [pos=0.5]{$ 256 K $}
+			rectangle(12,1) node [pos=0.5]{$ 256 K $}
+			rectangle(16,0) node [pos=0.5]{$ 256 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 6)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Release $ A $};
+			\draw [pattern = north east lines] (2,0)rectangle(3,1);
+			\node at (2.5,0.5) {\contour{white}{$ 64 K $}};
+			\draw [pattern = north east lines] (8,0)rectangle(12,1);
+			\node at (10,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(3,0) node [pos=0.5]{$ 64 K $}
+			rectangle(4,1) node [pos=0.5]{$ 64 K $}
+			rectangle(8,0) node [pos=0.5]{$ 256 K $}
+			rectangle(12,1) node [pos=0.5]{$ 256 K $}
+			rectangle(16,0) node [pos=0.5]{$ 256 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 7)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Request $ 75 K $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw [pattern = north east lines] (2,0)rectangle(3,1);
+			\node at (2.5,0.5) {\contour{white}{$ 64 K $}};
+			\draw [pattern = north east lines] (8,0)rectangle(12,1);
+			\node at (10,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(3,0) node [pos=0.5]{$ 64 K $}
+			rectangle(4,1) node [pos=0.5]{$ 64 K $}
+			rectangle(8,0) node [pos=0.5]{$ 256 K $}
+			rectangle(12,1) node [pos=0.5]{$ 256 K $}
+			rectangle(16,0) node [pos=0.5]{$ 256 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 8)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Release $ C $};
+			\draw [pattern = north east lines] (0,0)rectangle(2,1);
+			\node at (1,0.5) {\contour{white}{$ 128 K $}};
+			\draw [pattern = north east lines] (8,0)rectangle(12,1);
+			\node at (10,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(2,1) node [pos=0.5]{$ 128 K $}
+			rectangle(4,0) node [pos=0.5]{$ 256 K $}
+			rectangle(8,1) node [pos=0.5]{$ 256 K $}
+			rectangle(12,0) node [pos=0.5]{$ 256 K $}
+			rectangle(16,1) node [pos=0.5]{$ 256 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 9)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Release $ E $};
+			\draw [pattern = north east lines] (8,0)rectangle(12,1);
+			\node at (10,0.5) {\contour{white}{$ 256 K $}};
+			\draw (0,0)rectangle(8,1) node [pos=0.5]{$ 512 K $}
+			rectangle(12,0) node [pos=0.5]{$ 256 K $}
+			rectangle(16,1) node [pos=0.5]{$ 256 K $};
+		\end{scope}
+
+		\begin{scope}[shift={(0,-\vspacing * 10)}]
+			\node [anchor = east] at (-0.3,0.5) {\footnotesize Release $ D $};
+			\draw (0,0)rectangle(16,1) node [pos=0.5]{$ 1 M $};
+		\end{scope}
+
+	\end{tikzpicture}
+\end{center}
+\subsection{Paginazione}
+L'idea della paginazione è la seguente:
+\begin{itemize}
+	\item Dividere la memoria fisica in blocchi di dimensione fissa detti \textit{frame}
+	\item Dividere la memoria logica in blocchi di dimensione fissa dette \textit{pagine}.
+	      \[
+		      \operatorname{size}\left(\mathit{page}\right) = \operatorname{size}\left(\mathit{frame}\right)
+	      \]
+	\item Una tabella delle pagine (PTB) mantiene la mappatura tra pagine logiche e frame fisici
+\end{itemize}
+Un indirizzo logico è diviso in due campi:
+\begin{itemize}
+	\item \textit{Numero di pagina} \verb|p|
+	\item \textit{Offset} \verb|d|
+\end{itemize}
+\begin{center}
+	\includegraphics[width=0.65\textwidth]{images/paginazione.png}
+\end{center}
+Implementativamente ho due possibilità:
+\begin{itemize}
+	\item Implementazione tramite registri
+	      \begin{itemize}
+		      \item Fattibile con poche pagine
+		      \item Context switching molto costoso in quanto serve salvare tutti i registri
+	      \end{itemize}
+	\item Implementazione in memoria
+	      \begin{itemize}
+		      \item Più flessibile, ma ogni accesso alla memoria ha overhed di accesso in memoria a PTB
+		      \item \textit{Page-table base register} (PTBR): punta alla tabella delle pagine
+		      \item \textit{Page-table length register} (PTLR) [opzionale]: contiene la dimensione della tabella delle pagine
+		      \item \textit{Cache specializzata: translation look-aside buffers} (TLB)
+	      \end{itemize}
+\end{itemize}
+L'accesso con TLB ha il tempo di accesso effettivo (EAT: effective access time). Data una possibilità di \textit{cache-hit} $ \alpha  $:
+\[
+	\operatorname{EAT} = (t_{MEM} + t_{TLB}) \alpha  + (2 t_{MEM} + t_{TLB})(1-\alpha)
+\]
+dove:
+\begin{itemize}
+	\item  $ t_{TLB} $ = tempo di accesso a TLB
+	\item $ t_{MEM} $ = tempo di accesso a memoria
+\end{itemize}
+\subsubsection{Paginazione multi level}
+Le tabelle di paginazione single layer devono per forza contenere ogni indirizzo virtuale possibile. Questi sono molti, ad esempio, con una architettura a 32 bit e pagine da $ 4KB =  2^{12} $, avrei bisogno di $ 2^{32} / 2^{12} = 2^{20} = 1.048.576 $ voci nella tabella delle pagine. Per risolvere questo problema si può utilizzare una paginazione a più livelli:
+\begin{itemize}
+	\item Il primo livello contiene puntatori a tabelle di pagine di secondo livello. Questo livello è sempre salvato in memoria.
+	\item Le tabelle di secondo livello contengono puntatori a tabelle di paginazione di terzo livello, o direttamente ai frame fisici.
+\end{itemize}
+\begin{center}
+	\includegraphics[width=0.6\textwidth]{images/multi level pagination.png}
+\end{center}
+
+\subsubsection{Tabella di paginazione invertita}
+In alternativa, si può salvare un'unica tabella di paginazione globale per tutti i processi, detta \textit{tabella di paginazione invertita}. Ogni voce della tabella contiene:
+\begin{center}
+	\verb|<process-id, page-number, offset>|
+\end{center}
+Si noti che \verb|page-number| per ogni processo è un numero in $ \left[0,\left|p\right|\right] $, dove $ \left|p\right| $ è il numero di pagine. Per questo si può mappare con semplicità al numero di pagina fisica tramite un semplice array. Questo tuttavia non è vero per \verb|process-id|, il quale per essere ricercato con efficienza nella tabella richiede una struttura dati più complessa, come una hash table.
+
+\subsection{Segmentazione}
+In modo quasi del tutto analogo a quanto avviene con la paginazione, si può dividere il programma in segmenti (ad esempio funzioni, variabili, stack, heap, ecc.) di dimensioni variabili. Ogni indirizzo logico è quindi composto da due campi:
+\begin{center}
+	\verb|<segment-id, offset>|
+\end{center}
+
+In memoria:
+\begin{itemize}
+	\item \textit{Segment-table base register} (\verb|STBR|): punta alla locazione della tabella dei segmenti in memoria
+	\item \textit{Segment-table length register} (\verb|STLR|): indica il numero di segmenti usati dal processo; un indirizzo logico \verb|<s,d>| è valido se \verb|s| $ < $ \verb|STLR|
+\end{itemize}
+La differenza sta nel fatto che i segmenti hanno lunghezze variabili, quindi si può creare frammentazione esterna. Per questo motivo, la segmentazione viene spesso combinata con la paginazione, in modo da dividere ogni segmento in pagine di dimensioni fisse.
+\vskip3mm
+
+\textit{Paginazione}
+\begin{itemize}
+	\item \textit{Vantaggi}:
+	      \begin{itemize}
+		      \item Non esiste frammentazione (minima interna)
+		      \item Allocazione dei frame non richiede algoritmi specifici
+	      \end{itemize}
+	\item \textit{Svantaggi}:
+	      \begin{itemize}
+		      \item Separazione tra vista utente e vista fisica della memoria
+	      \end{itemize}
+\end{itemize}
+
+\textit{Segmentazione}
+\begin{itemize}
+	\item \textit{Vantaggi}:
+	      \begin{itemize}
+		      \item Consistenza tra vista utente e vista fisica della memoria
+		      \item Associazione di protezioni/ condivisione di segmenti
+	      \end{itemize}
+	\item \textit{Svantaggi}:
+	      \begin{itemize}
+		      \item Richiesta allocazione (dinamica) dei segmenti (best-fit, first-fit)
+		      \item Potenziale frammentazione esterna
+	      \end{itemize}
+\end{itemize}
+
+\subsection{Segmentazione paginata}
+Si può ottenere il meglio di entrambi i mondi combinando segmentazione e paginazione. Posso:
+\begin{itemize}
+	\item Dividere il programma in segmenti logici
+	\item Paginare questi segmenti in pagine di dimensioni fisse, così da evitare frammentazione esterna
+\end{itemize}
+Più nel dettaglio:
+\begin{itemize}
+	\item Ogni segmento viene suddiviso in pagine di dimensione fissa
+	\item Nella segment-table, ogni voce punta ad una page-table anzichè ad una locazione di memoria
+\end{itemize}
+
+\section{Memoria virtuale}
+
+\section{File system}
+\section{RAID}
+I RAID(Redundant Array of Independend Disks) non sono altro che una combinazione di più dischi fisici per formare un unico disco logico, con l'obiettivo di migliorare performance e/o affidabilità. Ci sono 7 livelli di RAID standard. Di base ci sono due strategie principali usare nei sistemi RAID:
+\begin{definizione}{Mirroring}
+	Consiste nell'avere la stessa copia di un dato su più dischi
+\end{definizione}
+
+Supponiamo di avere 2 dischi e:
+\begin{itemize}
+	\item Tempo medio di guasto sul singolo disco (MTTF, Mean Time To Failure) = 100.000 ore
+	\item Tempo di riparazione (MTTR, Mean Time To Repair) = 10 ore
+\end{itemize}
+Allora posso calcolare il tempo medio di guasto del sistema così:
+\begin{itemize}
+	\item Calcolo frequenza di guasto di $ A $:
+	      \[
+		      f_A = \frac{1}{\text{MTTF}}
+	      \]
+	\item Calcolo il tempo medio speso a riparare il disco $ A $ un'ora
+	      \[
+		      t_{\text{rep} B} = MTTR \cdot f_A = \frac{\text{MTTR}}{\text{MTTF}}
+	      \]
+	\item Calcolo il tempo in cui $ B $ è guasto mentre $ A $ è in riparazione
+	      \[
+		      t_{B|A} =  t_{\text{rep} B} \cdot f_A =   \frac{1}{\text{MTTF}} \cdot \frac{\text{MTTR}}{\text{MTTF}}
+	      \]
+	\item Dato che $ T = \frac{1}{f} $, ho che il tempo medio che deve trascorrere prima che entrambi i dischi siano guasti contemporaneamente è di:
+	      \[
+		      \text{MTTF}_{\text{mirroring}} = \frac{1}{t_{A|B} + t_{B|A}} = \frac{\text{MTTF}^2}{2 \cdot \text{MTTR}}
+	      \]
+\end{itemize}
+
+
+\begin{definizione}{Sezionamento (striping)}
+	Consiste nel dividere i dati in blocchi e distribuirli su più dischi
+\end{definizione}
+Posso avere due tipi di sezionamento:
+\begin{itemize}
+	\item Sezionamento a livello di bit
+	      \begin{itemize}
+		      \item Distribuzione dei bit di ciascun byte su più dischi
+		      \item Es. con 8 dischi, il bit i-esimo di un byte è memorizzato nel disco i-esimo
+	      \end{itemize}
+	\item Sezionamento a livello di blocco
+	      \begin{itemize}
+		      \item Distribuzione dei blocchi di un file su più dischi
+		      \item Es. con n dischi, il blocco i-esimo di un file è memorizzato nel disco (i mod n)-esimo
+	      \end{itemize}
+\end{itemize}
+
+\subsection{RAID 0}
+Basic striping senza ridondanza. I dati sono divisi in blocchi e distribuiti su più dischi. Non offre tolleranza ai guasti, ma migliora le prestazioni di lettura/scrittura grazie al parallelismo.
+\begin{center}
+	\includegraphics[width=0.2\textwidth]{images/raid0.png }
+\end{center}
+
+\subsection{RAID 1}
+Basic mirroring senza striping. Ogni dato è duplicato su due dischi. Offre alta tolleranza ai guasti, ma richiede il doppio dello spazio di archiviazione. Aumenta performance in lettura, ma non in scrittura. Non scalabile
+\begin{center}
+	\includegraphics[width=0.2\textwidth]{images/raid1.png }
+\end{center}
+\subsection{RAID 2}
+I dati vengono codificati con il \textit{codice di hamming}. In particolare noi vedremo l'$ \operatorname{hamming}\left(0,7\right) $, ossia una funzione che codifica 4 bit in 7 bit, i qualit contengono gli \textit{Error Correction Codes} (ECC). Ogni bit della versione codificata dei dati viene distribuito su un disco diverso, ottenendo un mirroring più efficiente rispetto a RAID 1. Costoso
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid2.png }
+\end{center}
+Nel codice di $ \operatorname{hamming}\left(4,7\right) $ ho 3 matrici costanti con scopi diversi; ogni operazione consiste in prodotti matriciali e uso di bit di parità:
+
+Matrice di codifica
+\[
+	G = \begin{pmatrix}
+		1 & 1 & 0 & 1 \\
+		1 & 0 & 1 & 1 \\
+		1 & 0 & 0 & 0 \\
+		0 & 1 & 1 & 1 \\
+		0 & 1 & 0 & 0 \\
+		0 & 0 & 1 & 0 \\
+		0 & 0 & 0 & 1 \\
+	\end{pmatrix}
+\]
+
+Matrice di controllo
+\[
+	H = \begin{pmatrix}
+		1 & 0 & 1 & 0 & 1 & 0 & 1 \\
+		0 & 1 & 1 & 0 & 0 & 1 & 1 \\
+		0 & 0 & 0 & 1 & 1 & 1 & 1 \\
+	\end{pmatrix}
+\]
+
+Matrice di decodifica
+\[
+	R = \begin{pmatrix}
+		0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+		0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+		0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+		0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+		0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+	\end{pmatrix}
+\]
+Le corrispettive operazioni sono
+\begin{itemize}
+	\item Codifica: ad esempio, dati 4 bit da codificare $ p = \left(1, 0, 1, 1\right) $, avrò:
+
+	      \[
+		      x = Gp =
+		      \begin{pmatrix}
+			      1 & 1 & 0 & 1 \\
+			      1 & 0 & 1 & 1 \\
+			      1 & 0 & 0 & 0 \\
+			      0 & 1 & 1 & 1 \\
+			      0 & 1 & 0 & 0 \\
+			      0 & 0 & 1 & 0 \\
+			      0 & 0 & 0 & 1 \\
+		      \end{pmatrix}
+		      \begin{pmatrix}
+			      1 \\ 0 \\ 1 \\ 1
+		      \end{pmatrix}
+		      =
+		      \begin{pmatrix}
+			      2 \\ 3 \\ 1 \\ 2 \\ 0 \\ 1 \\ 1
+		      \end{pmatrix}
+		      \stackrel{\text{parità}}{=}
+		      \begin{pmatrix}
+			      0 \\ 1 \\ 1 \\ 0 \\ 0 \\ 1 \\ 1
+		      \end{pmatrix}
+	      \]
+
+	\item Controllo errori:
+	      \[
+		      z = Hr =
+		      \begin{pmatrix}
+			      1 & 0 & 1 & 0 & 1 & 0 & 1 \\
+			      0 & 1 & 1 & 0 & 0 & 1 & 1 \\
+			      0 & 0 & 0 & 1 & 1 & 1 & 1 \\
+		      \end{pmatrix}
+		      \begin{pmatrix}
+			      0 \\ 1 \\ 1 \\ 0 \\ 0 \\ 1 \\ 1
+		      \end{pmatrix}
+		      =
+		      \begin{pmatrix}
+			      2 \\ 4 \\ 2
+		      \end{pmatrix}
+		      \stackrel{\text{parità}}{=}
+		      \begin{pmatrix}
+			      0 \\ 0 \\ 0
+		      \end{pmatrix}
+	      \]
+	      \[
+		      z = Hr =
+		      \begin{pmatrix}
+			      1 & 0 & 1 & 0 & 1 & 0 & 1 \\
+			      0 & 1 & 1 & 0 & 0 & 1 & 1 \\
+			      0 & 0 & 0 & 1 & 1 & 1 & 1 \\
+		      \end{pmatrix}
+		      \begin{pmatrix}
+			      0 \\ 1 \\ 1 \\ 0 \\ \color{red}{1} \\ 1 \\ 1
+		      \end{pmatrix}
+		      =
+		      \begin{pmatrix}
+			      3 \\ 4 \\ 3
+		      \end{pmatrix}
+		      \stackrel{\text{parità}}{=}
+		      \begin{pmatrix}
+			      1 \\ 0 \\ 1
+		      \end{pmatrix}
+	      \]
+	\item Decodifica dati
+	      \[
+		      p_r = Rr =
+		      \begin{pmatrix}
+			      0 & 0 & 1 & 0 & 0 & 0 & 0 \\
+			      0 & 0 & 0 & 1 & 0 & 0 & 0 \\
+			      0 & 0 & 0 & 0 & 1 & 0 & 0 \\
+			      0 & 0 & 0 & 0 & 0 & 1 & 0 \\
+			      0 & 0 & 0 & 0 & 0 & 0 & 1 \\
+		      \end{pmatrix}
+		      \begin{pmatrix}
+			      0 \\ 1 \\ 1 \\ 0 \\ 1 \\ 1 \\ 1
+		      \end{pmatrix}
+		      =
+		      \begin{pmatrix}
+			      1 \\ 0 \\ 1 \\ 1
+		      \end{pmatrix}
+	      \]
+\end{itemize}
+
+
+
+\subsection{RAID 3}
+Il RAID3 utilizza il sezionamento a livello di byte con un solo disco dedicato alla parità. I dati sono divisi in byte e distribuiti su più dischi, con un disco riservato per memorizzare i bit di parità calcolati tramite XOR dei byte corrispondenti. Offre alta velocità di trasferimento dati, ma non è adatto per operazioni di lettura/scrittura casuali.
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid3.png }
+\end{center}
+Chiamando i dischi contenenti i dati $ D_1, D_2, D_3 $, e i primi byte immagazzinati in essi rispettivamente $ b_1, b_2, b_3 $, il disco di parità $ P $ conterrà come primo byte:
+\[
+	P_1 = b_1 \oplus b_2 \oplus b_3
+\]
+\subsection{RAID 4}
+Il RAID4 utilizza \textit{sezionamento a livello di blocco} con un solo disco dedicato alla parità. I dati sono divisi in blocchi e distribuiti su più dischi, con un disco riservato per memorizzare i blocchi di parità calcolati tramite XOR dei blocchi corrispondenti. Offre alta velocità di trasferimento dati e consente operazioni di lettura casuali efficienti, ma le operazioni di scrittura possono essere rallentate a causa dell'aggiornamento del disco di parità.
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid4.png }
+\end{center}
+
+\subsection{RAID 5}
+Il RAID5 utilizza il sezionamento a livello di blocco con parità distribuita. I dati sono divisi in blocchi e distribuiti su più dischi, con i blocchi di parità calcolati tramite XOR dei blocchi corrispondenti distribuiti tra i dischi.
+La particolarità sta nel fatto che i blocchi di parità non sono memorizzati su un disco dedicato, ma sono distribuiti tra tutti i dischi del RAID, con la regola che un disco non può contenere blocchi di parità relativi a dati salvati nel disco stesso, al fine di aumentare la sicurezza nel caso di guasto. Molto comune come metodo
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid5.png }
+\end{center}
+Come per il RAID 4 ma senza avere il collo di bottiglia del disco di parità.
+\subsection{RAID 6}
+Come RAID 5, ma con algoritmi di correzioni più avanzati che gestiscono errori su più dischi in contemporanea come \textit{Reed-Solomon}
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid6.png }
+\end{center}
+Altissima ridondanza, ma molto costoso
+
+\subsection{RAID 0 + 1}
+Tecnica che combina RAID 0 e RAID 1. Consiste nel creare due array RAID 0 (striping) e poi fare il mirroring di questi array. Offre alta velocità di trasferimento dati e tolleranza ai guasti, ma richiede il doppio dello spazio di archiviazione.
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid01.png }
+\end{center}
+
+\subsection{RAID 1 + 0}
+Tecnica che combina RAID 1 e RAID 0. Ogni disco avrà un disco speculare (mirroring) e poi i dati saranno distribuiti (striping) tra le coppie di dischi. Offre alta velocità di trasferimento dati e tolleranza ai guasti, ma richiede il doppio dello spazio di archiviazione.
+\begin{center}
+	\includegraphics[width=0.7\textwidth]{images/raid10.png }
+\end{center}
 
 \section{Cheatsheet}
 Qui in seguito una lista di comandi comuni in c e diverse flag da sapere come il padre nostro per gli esercizi
@@ -982,3 +2756,4 @@ struct ipc_perm {
 	Creare un programma che prenda in input un numero \verb|n| e spawni \verb|n| processi. Ogni processo child deve aprire un file \verb|<pid>.txt| nella cartella \verb|tmp|. Ogni processo deve acsoltare per un numero indefinito di messaggi su di una unnamed pipe fino all'arrivo di un messaggio speciale, il quale termina il processo child. Per ogni messaggio stampare una rappresentazione sul file e stampare \textit{quit} quando arriva la sequenza che termina il figlio.
 \end{esercizio}
 \end{document}
+
